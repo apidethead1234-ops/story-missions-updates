@@ -806,7 +806,7 @@ main.panel[data-active=history] .arcade-selector{display:none}
 #missionReveal .board-shell{width:min(100%,340px);margin:0 auto}
 #missionReveal .dice-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:10px}
 #missionReveal .dice{min-width:58px;min-height:51px;border-radius:12px;color:#192741;background:#fff;font-size:40px;line-height:1;display:grid;place-items:center;box-shadow:0 3px 0 #cbd5e1}
-#missionReveal .game-button{min-height:45px;border:0;border-radius:12px;background:var(--glow);color:#172438;font-weight:800;padding:9px 16px}
+#missionReveal .game-button{min-height:45px;border:0;border-radius:12px;background:var(--glow,#ffe29d);color:#172438;font-weight:800;padding:9px 16px}
 #missionReveal .game-button:disabled{opacity:.55;cursor:default}
 #missionReveal .fx-status{min-height:0}
 @media(max-height:720px){#missionReveal .wheel-shell{width:min(100%,255px)}#missionReveal .board-shell{width:min(100%,260px)}#missionReveal .fx-scene{padding:16px}}
@@ -844,7 +844,7 @@ function drawBoard(){
  for(const [a,b] of Object.entries(snakes)){const [x,y]=center(+a),[u,v]=center(b),dx=u-x,dy=v-y,d=Math.hypot(dx,dy);ctx.strokeStyle='#287d63';ctx.lineWidth=16;ctx.beginPath();for(let k=0;k<=50;k++){let t=k/50,off=Math.sin(t*Math.PI*5)*22*Math.sin(t*Math.PI);let X=x+dx*t-dy/d*off,Y=y+dy*t+dx/d*off;k===0?ctx.moveTo(X,Y):ctx.lineTo(X,Y)}ctx.stroke();ctx.fillStyle='#287d63';ctx.beginPath();ctx.arc(x,y,15,0,Math.PI*2);ctx.fill();ctx.fillStyle='white';ctx.beginPath();ctx.arc(x-5,y-3,3,0,Math.PI*2);ctx.arc(x+5,y-3,3,0,Math.PI*2);ctx.fill()}
  const [x,y]=center(position);ctx.fillStyle='#142b48';ctx.beginPath();ctx.arc(x,y+14,25,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=6;ctx.stroke();ctx.font='bold 25px system-ui';ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText('★',x,y+23)
 }
-function label(c,i){return c.querySelector('h3,h4,.group-name,.day-name')?.textContent?.trim()||((c.classList.contains('day-card')?'วัน':'กลุ่ม ')+(i+1))}
+function label(c,i){if(c.classList.contains('group-card'))return 'กลุ่ม '+(i+1);return c.querySelector('h3,h4,.day-name')?.textContent?.split('·')[0].trim()||('วัน '+(i+1))}
 function drawWheel(indices){const ctx=wc.getContext('2d'),n=indices.length,step=Math.PI*2/n;ctx.clearRect(0,0,640,640);ctx.save();ctx.translate(320,320);for(let i=0;i<n;i++){let a=-Math.PI/2-step/2+i*step;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,304,a,a+step);ctx.closePath();ctx.fillStyle=palette[i%palette.length];ctx.fill();ctx.lineWidth=4;ctx.strokeStyle='#ffffffb0';ctx.stroke();ctx.save();ctx.rotate(-Math.PI/2+i*step);ctx.translate(205,0);ctx.rotate(Math.PI/2);ctx.fillStyle='#fff';ctx.font='bold '+(n>8?23:30)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';let t=label(cards[indices[i]],indices[i]);ctx.fillText(t.length>16?t.slice(0,14)+'…':t,0,0,152);ctx.restore()}ctx.beginPath();ctx.arc(0,0,305,0,Math.PI*2);ctx.strokeStyle='#ffdb91';ctx.lineWidth=12;ctx.stroke();ctx.beginPath();ctx.arc(0,0,49,0,Math.PI*2);ctx.fillStyle='#f7e6b2';ctx.fill();ctx.fillStyle='#243449';ctx.font='bold 39px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('★',0,1);ctx.restore()}
 function end(){if(!active)return;clear();if(dlg.open)dlg.close();if(chosen>=0&&cards[chosen]){cards.forEach(c=>c.classList.remove('arcade-highlight'));cards[chosen].classList.add('arcade-highlight')}play.hidden=true;dlg.dataset.play='theme'}
 function diceTurn(){if(!active||rolling||position===25)return;rolling=true;roll.disabled=true;let d=1+rnd(6);dice.textContent='⚀⚁⚂⚃⚄⚅'[d-1]||String(d);turns++;status.textContent='ทอยได้ '+d+' แต้ม';let target=Math.min(25,position+d);function step(){if(position<target){position++;drawBoard();wait(step,100);return}let other=ladders[position]||snakes[position];if(other){status.textContent=other>position?'ขึ้นบันไดไปช่อง '+other:'เจองู! ลงมาช่อง '+other;wait(()=>{position=other;drawBoard();done()},450)}else done()}function done(){rolling=false;roll.disabled=position===25;if(position===25){status.textContent='ถึงเส้นชัยแล้ว! พร้อมเปิดผล';auto.disabled=true;wait(end,900)}else{if(!ladders[target]&&!snakes[target])status.textContent='อยู่ช่อง '+position+' / 25 · ทอยได้ '+d;if(automatic)wait(diceTurn,450)}}wait(step,220)}
@@ -862,13 +862,13 @@ for(const id of ['generateGroup','generateDuty']){const b=q(id);if(!b)continue;b
  setTimeout(()=>{
  if(!r||result?.id!==r.id||mode!==currentMode||!effects.checked)return;
  cards=Array.from(q('resultContent').querySelectorAll('.group-card,.day-card'));if(!cards.length)return;
- cards.forEach(c=>c.classList.remove('arcade-highlight'));clear();active=true;chosen=-1;dlg.dataset.play=currentMode;play.hidden=false;wheel.hidden=currentMode!=='wheel';board.hidden=currentMode!=='snake';
+ cards.forEach(c=>c.classList.remove('arcade-highlight'));clear();active=true;chosen=-1;dlg.dataset.fx=theme.value;dlg.dataset.play=currentMode;play.hidden=false;wheel.hidden=currentMode!=='wheel';board.hidden=currentMode!=='snake';
  dlg.querySelector('#fxTitle').textContent=currentMode==='wheel'?'วงล้อเปิดภารกิจ':'บันไดงูเปิดภารกิจ';dlg.querySelector('.fx-kicker').textContent=r.type==='group'?'ผลกลุ่มคำนวณแล้ว':'ตารางเวรคำนวณแล้ว';
  skip.textContent='ข้ามเกม · ดูผลทันที';
  try{dlg.showModal()}catch(e){clear();play.hidden=true;return}
  if(currentMode==='wheel'){
  chosen=rnd(cards.length);let indices=Array.from({length:cards.length},(_,i)=>i).filter(i=>i!==chosen);for(let i=indices.length-1;i>0;i--){const j=rnd(i+1);[indices[i],indices[j]]=[indices[j],indices[i]]}indices=indices.slice(0,11);indices.splice(rnd(indices.length+1),0,chosen);
- drawWheel(indices);wc.style.transition='none';wc.style.transform='rotate(0deg)';void wc.offsetWidth;wc.style.transition='';status.textContent='กำลังหมุนวงล้อ…';const a=indices.indexOf(chosen)*360/indices.length;requestAnimationFrame(()=>{if(active)wc.style.transform='rotate('+(2160-a)+'deg)'});
+ drawWheel(indices);wc.style.transition='none';wc.style.transform='rotate(0deg)';void wc.offsetWidth;wc.style.transition='';status.textContent=cards.length>12?'กำลังหมุนวงล้อ · แสดง 12 ช่องจากผลทั้งหมด':'กำลังหมุนวงล้อ…';const a=indices.indexOf(chosen)*360/indices.length;requestAnimationFrame(()=>{if(active)wc.style.transform='rotate('+(2160-a)+'deg)'});
  wait(()=>{status.textContent='เปิด '+label(cards[chosen],chosen)+' ก่อน!';wait(end,1700)},3250);
  }else{position=1;turns=0;automatic=false;rolling=false;roll.disabled=false;auto.disabled=false;auto.textContent='เล่นอัตโนมัติ';dice.textContent='⚀';drawBoard();status.textContent='เริ่มช่อง 1 · ทอยลูกเต๋าเพื่อไปช่อง 25';roll.focus({preventScroll:true})}
  },80);
@@ -878,5 +878,6 @@ skip.addEventListener('click',()=>{if(active)end()});dlg.addEventListener('cance
 window.addEventListener('pagehide',clear);window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',e=>{if(e.matches&&active)end()});
 })();
 </script>
+
 
 </body></html>
