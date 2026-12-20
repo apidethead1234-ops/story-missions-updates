@@ -13,14 +13,14 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
  try{
  const p=await browser.newPage({reducedMotion:'reduce'});let errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(pathToFileURL(app).href);
  if(await p.locator('#tutorialDialog').isVisible())await p.locator('#tutorialClose').click();
- assert.equal(await p.locator('#rosterCount').innerText(),'0 คน');await p.locator('.roster-manage summary').click();
+ assert.equal(await p.locator('#rosterCount').innerText(),'0 คน');await p.locator('.roster-manage > summary').click();
  const roster=Array.from({length:12},(_,i)=>(i+1)+'\tDemo Student '+(i+1)).join('\n');
  await p.locator('#rosterInput').fill(roster);await p.locator('#saveRoster').click();assert.equal(await p.locator('#rosterCount').innerText(),'12 คน');
  await p.locator('#groupValue').fill('3');await p.locator('#generateGroup').click();assert.equal(await p.locator('.group-card').count(),3);
- const h=await p.evaluate(()=>room().history.length);assert.ok(h>=1);await p.locator('.roster-manage summary').click();
+ const h=await p.evaluate(()=>room().history.length);assert.ok(h>=1);await p.locator('.roster-manage > summary').click();
  await p.locator('#autoSaveResults').uncheck();
  await p.locator('#groupValue').fill('4');await p.locator('#generateGroup').click();assert.equal(await p.locator('.group-card').count(),4);
- if(!(await p.locator('#rosterInput').isVisible()))await p.locator('.roster-manage summary').click();
+ if(!(await p.locator('#rosterInput').isVisible()))await p.locator('.roster-manage > summary').click();
  const draft=roster+'\n13\tDraft Demo';await p.locator('#rosterInput').fill(draft);
  const before=await p.evaluate(()=>JSON.stringify(result.groups));
  fs.writeFileSync(path.join(root,'synthetic-data.txt'),'preserve-demo-data');
@@ -32,7 +32,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
  await p.waitForFunction(()=>document.querySelector('.footer')?.textContent.includes('v1.6.0'),null,{timeout:60000});
  assert.equal(await p.locator('#rosterInput').inputValue(),draft);assert.equal(await p.evaluate(()=>room().students.length),12);assert.equal(await p.evaluate(()=>room().history.length),h);
  assert.equal(await p.evaluate(()=>JSON.stringify(result.groups)),before);console.log('PASS actual WinHTTP update and Edge forced reload preserve roster, history and unsaved draft/result');
- if(!(await p.locator('#rosterInput').isVisible()))await p.locator('.roster-manage summary').click();
+ if(!(await p.locator('#rosterInput').isVisible()))await p.locator('.roster-manage > summary').click();
  await p.locator('#rosterInput').fill(roster);await p.locator('#saveRoster').click();
  await p.emulateMedia({reducedMotion:'no-preference'});
  for(const theme of ['blade','arcane','toybox']){
