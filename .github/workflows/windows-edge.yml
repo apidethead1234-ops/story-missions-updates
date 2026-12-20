@@ -78,7 +78,7 @@ jobs:
                 assert.equal(layout.position,width<=1180?'fixed':'static');assert.equal(layout.overflow,false);if(width<=1180)assert.ok(Math.abs(layout.bottom-height)<=1);console.log('PASS: modern UI and navigation '+width+'x'+height);
                 console.log('PASS: tutorial layout '+width+'x'+height);
               }
-              await page.locator('.roster-manage summary').click();
+              await page.locator('.roster-manage > summary').click();
               await page.locator('#rosterInput').fill(roster);
               await page.locator('#rosterInput').dispatchEvent('input');
               await page.locator('#generateGroup').click();
