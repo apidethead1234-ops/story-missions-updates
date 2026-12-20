@@ -58,7 +58,7 @@ jobs:
               const before=await page.evaluate(()=>JSON.stringify(result.groups));
               fs.unlinkSync(override);
               update();
-              await page.waitForFunction(()=>document.querySelector('.footer')?.textContent.includes('v1.5.3'),null,{timeout:60000});
+              await page.waitForFunction(()=>document.querySelector('.footer')?.textContent.includes('v1.5.4'),null,{timeout:60000});
               assert.equal(await page.locator('#rosterInput').inputValue(),draft);
               assert.equal(await page.evaluate(()=>room().students.length),12);
               assert.equal(await page.evaluate(()=>room().history.length),history);
@@ -70,12 +70,15 @@ jobs:
               await page.locator('#tutorialNext').click();
               assert.equal(await page.locator('#tutorialDialog').isVisible(),false);
               for(const [width,height] of [[360,800],[390,844],[768,1024],[1024,768],[1440,900]]){
-                await page.setViewportSize({width,height});await page.locator('#openTutorial').click();
+                await page.setViewportSize({width,height});await page.locator('.app-settings summary').click();await page.locator('#openTutorial').click();
                 const fit=await page.locator('#tutorialDialog').evaluate(e=>{const b=e.getBoundingClientRect();return b.left>=-1&&b.right<=innerWidth+1&&e.scrollWidth<=e.clientWidth+1});
                 assert.equal(fit,true,'Tutorial fits '+width+'x'+height);
                 await page.locator('#tutorialClose').click();
+                const layout=await page.locator('.tabs').evaluate(e=>({position:getComputedStyle(e).position,overflow:document.documentElement.scrollWidth>innerWidth+1,bottom:e.getBoundingClientRect().bottom}));
+                assert.equal(layout.position,width<=1180?'fixed':'static');assert.equal(layout.overflow,false);if(width<=1180)assert.ok(Math.abs(layout.bottom-height)<=1);console.log('PASS: modern UI and navigation '+width+'x'+height);
                 console.log('PASS: tutorial layout '+width+'x'+height);
               }
+              await page.locator('.roster-manage > summary').click();
               await page.locator('#rosterInput').fill(roster);
               await page.locator('#rosterInput').dispatchEvent('input');
               await page.locator('#generateGroup').click();
@@ -88,13 +91,17 @@ jobs:
               assert.equal(await page.evaluate(()=>room().history.length),3);
               assert.equal(await page.evaluate(()=>!!result.saved),false);
               const pending=await page.evaluate(()=>JSON.stringify(result.rows));
+              await page.locator('[data-tab=group]').click();assert.equal(await page.locator('#dutyPanel').isVisible(),false);assert.equal(await page.evaluate(()=>result.type),'group');
+              await page.locator('[data-tab=duty]').click();assert.equal(await page.locator('#groupPanel').isVisible(),false);assert.equal(await page.evaluate(()=>JSON.stringify(result.rows)),pending);
+              await page.locator('[data-tab=history]').click();assert.equal(await page.locator('#resultPanel').isVisible(),false);await page.locator('[data-tab=duty]').click();
+              console.log('PASS: isolated work/duty tabs and draft continuity');
               await page.reload();
               assert.equal(await page.locator('#tutorialDialog').isVisible(),false);
               assert.equal(await page.evaluate(()=>JSON.stringify(result.rows)),pending);
               assert.equal(await page.evaluate(()=>!!result.saved),false);
               assert.equal(await page.evaluate(()=>room().history.length),3);
               console.log('PASS: autosave group/duty, same-week protection, reload draft recovery');
-              console.log('PASS: Microsoft Edge on Windows reloaded to v1.5.3 automatically and retained roster, history, unsaved draft and unsaved result');
+              console.log('PASS: Microsoft Edge on Windows reloaded to v1.5.4 automatically and retained roster, history, unsaved draft and unsaved result');
             } finally { await browser.close(); }
           })().catch(e=>{console.error(e);process.exit(1)});
           '@ | Set-Content -Encoding utf8 test-edge.cjs
