@@ -67,7 +67,7 @@ body{background:radial-gradient(ellipse at 85% 0%,var(--scene2),transparent 48%)
 <body>
 <header class="header"><div class="header-inner"><div class="brand"><div class="mark" aria-hidden="true">KA</div><div><div class="eyebrow">STORY MISSIONS · ครูทั่วไป</div><h1>สุ่มกลุ่มและจัดเวร</h1></div></div></div></header>
 <div class="wrap">
-<div class="notice">เว็บครูทั่วไป v1.6.0 · รายชื่อเริ่มต้นว่าง · <span id="cloudStatus" role="status">กำลังโหลด…</span></div>
+<div class="notice">เว็บครูทั่วไป v1.7.0 · รายชื่อเริ่มต้นว่าง · <span id="cloudStatus" role="status">กำลังโหลด…</span></div>
 <div class="layout">
 <aside class="panel aside">
 <div class="headrow"><h2>รายชื่อนักเรียน</h2><span class="pill" id="rosterCount">0 คน</span></div>
@@ -102,7 +102,7 @@ body{background:radial-gradient(ellipse at 85% 0%,var(--scene2),transparent 48%)
 <section id="historyPanel" class="hide"><div class="headrow"><h2>ประวัติที่บันทึกไว้</h2><span class="pill" id="historyCount">0 รายการ</span></div><p class="muted">แยกเฉพาะห้องที่เลือก</p><div id="historyList"></div></section>
 <div id="appStatus" class="status" role="status"></div>
 <section id="resultPanel" class="result"><div class="print-title" id="printTitle"></div><div id="resultIntro" class="empty"><div><strong>ยังไม่มีผลการสุ่ม</strong><br>บันทึกรายชื่อนักเรียน แล้วกดสุ่ม</div></div><div id="resultContent"></div><div class="actions-bottom hide" id="resultActions"><button class="primary" id="saveResult">บันทึกผล</button><button class="outline" id="exportResult">ส่งออก CSV</button><button class="outline" id="printResult">พิมพ์ตาราง</button></div></section>
-</main></div><div class="footer">Story Missions · ครูทั่วไป · พัฒนาโดย Kru Apidet · Web v1.6.0 · <a href="./StoryMissions_General_v1.6.0.exe" download>ดาวน์โหลดโปรแกรม Windows</a></div></div>
+</main></div><div class="footer">Story Missions · ครูทั่วไป · พัฒนาโดย Kru Apidet · Web v1.7.0 · <a href="./StoryMissions_General_v1.7.0.exe" download>ดาวน์โหลดโปรแกรม Windows</a></div></div>
 <script>(function(root, factory){
   const api=factory(); if(typeof module==='object'&&module.exports) module.exports=api; else root.RandomCore=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
@@ -728,7 +728,7 @@ function begin(button,type){
  if(!current||current===prior||current.id===prior?.id||current.type!==type||q('appStatus')?.classList.contains('error'))return;
  if(started)finish();
  box.classList.remove('reveal','fx-arrival');
- if(!effects.checked||motion.matches||typeof dialog.showModal!=='function')return;
+ if(!effects.checked||motion.matches||dialog.dataset.selectedPlay&&dialog.dataset.selectedPlay!=='theme'||typeof dialog.showModal!=='function')return;
  const id=themes[select.value]?select.value:'garden',t=themes[id];dialog.dataset.fx=id;find('#fxTitle').textContent=t.title;find('.fx-glyph').textContent=t.glyph;
  const labels=t.phases;find('.fx-status').textContent=labels[0];find('.fx-countdown').textContent='3';find('.fx-kicker').textContent=type==='group'?'จัดกลุ่มงาน · คำนวณผลแล้ว':'จัดกลุ่มเวร · คำนวณผลแล้ว';
  trigger=button;activeResult=current;started=true;
@@ -744,4 +744,139 @@ for(const [id,type] of [['generateGroup','group'],['generateDuty','duty']]){cons
 window.addEventListener('pagehide',clearTimers);
 })();
 </script>
+<style id="arcadeDesign">
+@media screen{
+:root{--arcade-dark:#142332;--arcade-mid:#243b50;--arcade-light:#80e0cf;--arcade-gold:#ffd080;--app-bg:#edf2f5}
+:root[data-theme=blade]{--arcade-dark:#101d31;--arcade-mid:#385269;--arcade-light:#b9d5ee;--arcade-gold:#f9d395}
+:root[data-theme=arcane]{--arcade-dark:#1f1640;--arcade-mid:#583b98;--arcade-light:#d5c5ff;--arcade-gold:#ffdb91}
+:root[data-theme=toybox]{--arcade-dark:#135960;--arcade-mid:#218c91;--arcade-light:#c1ffec;--arcade-gold:#ffe08b}
+body{background:linear-gradient(180deg,#e6edf4,#f3f6f8 540px);color:#1b2939}
+body>.header{background:var(--arcade-dark);border-bottom:1px solid #ffffff1f;color:#fff}
+.brand h1,.brand .eyebrow{color:#fff}.brand .eyebrow{opacity:.76}.brand .mark{background:var(--arcade-gold);color:var(--arcade-dark)}
+.header .app-settings>summary{background:#ffffff15;color:#fff;border-color:#ffffff45}
+.layout{grid-template-columns:minmax(230px,268px) minmax(0,1fr);gap:20px}
+main.panel{background:transparent;border:0;padding:0;box-shadow:none;overflow:visible}
+.aside{box-shadow:0 10px 32px #172e4a0b;position:sticky;top:16px}
+.tabs{margin:0 0 14px;background:#fff;border-radius:18px;padding:6px;box-shadow:0 7px 22px #172e4a09}
+.tabs button[aria-selected=true]{background:var(--arcade-dark);color:#fff;box-shadow:0 4px 10px #15203130}
+.story{background:radial-gradient(ellipse at 92% 10%,var(--arcade-mid),transparent 68%),var(--arcade-dark);border:0;color:#fff;padding:24px 25px 18px;border-radius:24px;overflow:hidden;position:relative;box-shadow:0 10px 24px #172e4a22;margin:0 0 14px;min-height:192px}
+.story .story-title{color:#fff;font-size:clamp(23px,3vw,34px);font-weight:850;line-height:1.18;max-width:70%;letter-spacing:-.035em;margin-bottom:10px}
+.story .story-copy{color:#e7edf9;font-size:14px;line-height:1.55;max-width:70%;margin-bottom:20px}
+.story .mission-artbadge{display:grid;place-items:center;position:absolute;top:11px;right:22px;float:none;width:120px;height:118px;border-radius:50%;background:radial-gradient(circle,#ffffff30,#ffffff05 62%,transparent 64%);border:1px solid #ffffff40;font-size:70px;filter:drop-shadow(0 0 24px var(--arcade-light));transform:rotate(-9deg);margin:0}
+.story .mission-artbadge:after{content:"";position:absolute;inset:9px;border:1px dashed #ffffff78;border-radius:50%}
+.story .mission-steps{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.story .mission-step{background:#ffffff0b;color:#fff;border:1px solid #ffffff21;padding:9px 11px;border-radius:12px}
+.story .mission-step strong{color:#fff;font-size:13px}.story .mission-step small{color:#e2e8f0;overflow-wrap:anywhere}
+.story .mission-step[data-state=current]{background:var(--arcade-gold);color:var(--arcade-dark);border:0}
+.story .mission-step[data-state=current] strong,.story .mission-step[data-state=current] small{color:var(--arcade-dark)}
+.story .mission-step[data-state=done]{background:#ffffff20}
+.arcade-selector{order:0;background:#fff;border:1px solid #e3e8ee;border-radius:20px;padding:17px 18px 18px;margin:0 0 14px;box-shadow:0 6px 22px #172e4a08}
+.arcade-selector h3{font-size:18px;margin:0 0 11px;color:#1e293b}
+.arcade-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.arcade-mode{min-width:0;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;text-align:left;min-height:144px;border:2px solid #dbe3eb;border-radius:17px;background:#f6f8fb;color:#263449;padding:10px 11px;isolation:isolate}
+.arcade-mode[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 18%,transparent);background:var(--scene-wash)}
+.arcade-mode[aria-pressed=true]:after{content:'✓';position:absolute;right:9px;top:9px;border-radius:50%;width:24px;height:24px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800}
+.arcade-mode strong{font-size:15px;line-height:1.35;white-space:normal}.arcade-mode small{color:#526177;font-size:12px;line-height:1.4;white-space:normal}
+.arcade-mini{height:76px;width:100%;display:grid;place-items:center;position:relative;margin-bottom:6px}
+.arcade-mini.magic{font-size:49px;background:radial-gradient(circle,#dbcffe,transparent 59%);filter:drop-shadow(0 5px 5px #51319028)}
+.arcade-mini.wheel:before{content:'';height:70px;width:70px;border-radius:50%;border:4px solid #26344d;background:conic-gradient(#f2b55e 0 60deg,#7388cf 60deg 120deg,#55b5a2 120deg 180deg,#e27c99 180deg 240deg,#f5ca75 240deg 300deg,#6579bb 300deg);box-shadow:0 5px 8px #29364a28,inset 0 0 0 2px #fff8}
+.arcade-mini.wheel:after{content:'▼';position:absolute;top:-3px;left:50%;transform:translateX(-50%);color:#26344d;font-size:21px;text-shadow:0 -1px white}
+.arcade-mini.snake:before{content:'';height:66px;width:82px;border:4px solid #25695d;border-radius:7px;background:repeating-conic-gradient(#f7d77d 0 25%,#d7f2d7 0 50%) 0/22px 22px;transform:rotate(-5deg);box-shadow:0 6px 8px #23524928}
+.arcade-mini.snake:after{content:'🐍 🎲';white-space:nowrap;font-size:26px;position:absolute;filter:drop-shadow(0 3px 3px #23524955)}
+.arcade-mode-note{color:#526177;font-size:12px;margin:10px 0 0;line-height:1.45}
+#groupPanel,#dutyPanel,#historyPanel{background:#fff;border:1px solid #e3e8ee;border-radius:20px;padding:20px;box-shadow:0 6px 22px #172e4a08}
+#groupPanel h2,#dutyPanel h2{font-size:22px}
+.configuration{background:#f4f7fb;border:0;margin:13px 0;padding:15px}
+#generateGroup,#generateDuty{background:var(--arcade-dark);color:#fff;border-color:var(--arcade-dark);border-radius:14px;min-height:58px;box-shadow:0 5px 0 var(--arcade-mid);font-size:18px;margin-bottom:4px}
+#generateGroup:hover,#generateDuty:hover{background:var(--arcade-mid)}
+.result{background:#fff;border:1px solid #e3e8ee;border-radius:20px;padding:18px;margin-top:14px;box-shadow:0 6px 22px #172e4a08}
+#resultContent .arcade-highlight{outline:3px solid #d7a23e;outline-offset:3px}
+main.panel[data-active=history] .arcade-selector{display:none}
+}
+@media screen and (max-width:1180px),screen and (max-width:1400px) and (pointer:coarse){.layout{grid-template-columns:minmax(0,1fr);gap:12px}.aside{position:static}.story{margin-top:0}.tabs{border-radius:0;margin:0;padding:8px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left));box-shadow:0 -5px 25px #172e4a20}}
+@media screen and (max-width:520px){.story{padding:19px 15px 13px;min-height:0;border-radius:20px}.story .story-title{font-size:23px;max-width:70%}.story .story-copy{font-size:12px;max-width:70%;margin-bottom:14px}.story .mission-artbadge{width:85px;height:85px;font-size:49px;right:12px;top:14px}.story .mission-step{padding:6px 6px}.story .mission-step strong{font-size:11px}.story .mission-step small{font-size:10px}.arcade-selector{padding:13px 10px;border-radius:17px}.arcade-modes{gap:6px}.arcade-mode{min-height:120px;padding:7px 6px;border-radius:12px}.arcade-mode strong{font-size:13px}.arcade-mode small{font-size:10px}.arcade-mini{height:65px}.arcade-mini.wheel:before{width:55px;height:55px}.arcade-mini.snake:before{width:62px;height:52px}.arcade-mini.snake:after{font-size:21px}.arcade-mini.magic{font-size:38px}.arcade-mode[aria-pressed=true]:after{width:19px;height:19px;right:5px;top:5px;font-size:12px}#groupPanel,#dutyPanel,#historyPanel{padding:15px;border-radius:17px}.result{padding:13px}}
+#missionReveal[data-play=wheel],#missionReveal[data-play=snake]{width:min(96vw,620px);max-width:620px;max-height:94dvh}
+#missionReveal[data-play=wheel] .fx-art,#missionReveal[data-play=snake] .fx-art,#missionReveal[data-play=wheel] .fx-countdown,#missionReveal[data-play=snake] .fx-countdown,#missionReveal[data-play=wheel] .fx-track,#missionReveal[data-play=snake] .fx-track{display:none}
+#missionReveal .arcade-play[hidden]{display:none}
+#missionReveal .arcade-play{position:relative;margin:12px auto;max-width:420px}
+#missionReveal canvas{display:block;width:100%;height:auto;aspect-ratio:1/1}
+#missionReveal .wheel-shell{position:relative;width:min(100%,310px);margin:0 auto;overflow:visible;filter:drop-shadow(0 10px 12px #0006)}
+#missionReveal .wheel-pointer{position:absolute;z-index:2;top:-3px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-top:28px solid #fff2a8;filter:drop-shadow(0 2px 2px #000)}
+#missionReveal .wheel-shell canvas{transition:transform 3.2s cubic-bezier(.1,.6,.12,1)}
+#missionReveal .board-shell{width:min(100%,340px);margin:0 auto}
+#missionReveal .dice-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:10px}
+#missionReveal .dice{min-width:58px;min-height:51px;border-radius:12px;color:#192741;background:#fff;font-size:40px;line-height:1;display:grid;place-items:center;box-shadow:0 3px 0 #cbd5e1}
+#missionReveal .game-button{min-height:45px;border:0;border-radius:12px;background:var(--glow);color:#172438;font-weight:800;padding:9px 16px}
+#missionReveal .game-button:disabled{opacity:.55;cursor:default}
+#missionReveal .fx-status{min-height:0}
+@media(max-height:720px){#missionReveal .wheel-shell{width:min(100%,255px)}#missionReveal .board-shell{width:min(100%,260px)}#missionReveal .fx-scene{padding:16px}}
+@media(prefers-reduced-motion:reduce){#missionReveal .wheel-shell canvas{transition:none}}
+@media print{.arcade-selector{display:none!important}}
+</style>
+<script id="arcadeLogic">
+(function(){
+'use strict';
+const q=id=>document.getElementById(id),story=document.querySelector('.story'),dlg=q('missionReveal'),theme=q('themeChoice'),effects=q('effectsChoice');
+if(!story||!dlg||!theme||!effects)return;
+const pref=(typeof key==='string'?key:'StoryMissions')+'.arcadeMode.v1',modes=['theme','wheel','snake'];
+let mode='theme';try{const v=localStorage.getItem(pref);if(modes.includes(v))mode=v}catch(e){}
+const panel=document.createElement('section');panel.className='arcade-selector';panel.setAttribute('aria-label','รูปแบบการเปิดผล');
+panel.innerHTML='<h3>เลือกวิธีสุ่ม</h3><div class="arcade-modes"><button type="button" class="arcade-mode" data-play-mode="theme"><span class="arcade-mini magic" aria-hidden="true">✨</span><strong>ภารกิจตามธีม</strong><small>เปิดผลด้วยเอฟเฟกต์</small></button><button type="button" class="arcade-mode" data-play-mode="wheel"><span class="arcade-mini wheel" aria-hidden="true"></span><strong>หมุนวงล้อ</strong><small>เลือกผลที่จะเปิดก่อน</small></button><button type="button" class="arcade-mode" data-play-mode="snake"><span class="arcade-mini snake" aria-hidden="true"></span><strong>บันไดงู</strong><small>ทอยเต๋า เปิดผลเมื่อถึงเส้นชัย</small></button></div><p class="arcade-mode-note">เลือกได้ทุกธีม · เกมเปิดผลเท่านั้น ไม่เปลี่ยนสมาชิกหรือภาระเวร</p>';
+story.after(panel);
+const note=panel.querySelector('.arcade-mode-note'),buttons=Array.from(panel.querySelectorAll('button'));
+function paint(){dlg.dataset.selectedPlay=mode;buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.playMode===mode)));panel.querySelector('.magic').textContent=story.querySelector('.mission-artbadge')?.textContent||'✨';note.textContent=effects.checked?'เลือกได้ทุกธีม · เกมเปิดผลเท่านั้น ไม่เปลี่ยนสมาชิกหรือภาระเวร':'ปิดเอฟเฟกต์อยู่ · ระบบจะแสดงผลทันที'}
+buttons.forEach(b=>b.onclick=()=>{mode=b.dataset.playMode;try{localStorage.setItem(pref,mode)}catch(e){}paint()});theme.addEventListener('change',paint);effects.addEventListener('change',paint);paint();
+const scene=dlg.querySelector('.fx-scene'),status=dlg.querySelector('.fx-status'),skip=dlg.querySelector('.fx-skip');
+const play=document.createElement('div');play.className='arcade-play';play.hidden=true;play.innerHTML='<div class="wheel-shell" hidden><div class="wheel-pointer" aria-hidden="true"></div><canvas id="arcadeWheel" width="640" height="640" role="img" aria-label="วงล้อเลือกกลุ่มหรือวันที่จะแสดงก่อน"></canvas></div><div class="board-shell" hidden><canvas id="arcadeBoard" width="600" height="600" role="img" aria-label="กระดานบันไดงู 25 ช่อง จากจุดเริ่มถึงเส้นชัย"></canvas><div class="dice-controls"><div class="dice" aria-hidden="true">⚀</div><button type="button" class="game-button roll-dice">ทอยลูกเต๋า</button><button type="button" class="game-button auto-dice">เล่นอัตโนมัติ</button></div></div>';
+// The old reveal owns the dialog. These game modes extend its lifetime using an independent finish callback.
+scene.insertBefore(play,status);const wheel=play.querySelector('.wheel-shell'),board=play.querySelector('.board-shell'),wc=q('arcadeWheel'),bc=q('arcadeBoard'),roll=play.querySelector('.roll-dice'),auto=play.querySelector('.auto-dice'),dice=play.querySelector('.dice');
+const palette=['#18676a','#a75277','#335ca0','#985c19','#644ba0','#367554','#b64b43','#244b73','#756528','#7b407c','#326e7a','#8a4f36'];
+const rnd=n=>{if(n<2)return 0;try{const a=new Uint32Array(1),limit=4294967296-(4294967296%n);do{crypto.getRandomValues(a)}while(a[0]>=limit);return a[0]%n}catch(e){return Math.floor(Math.random()*n)}};
+let timers=[],active=false,cards=[],chosen=-1,position=1,turns=0,automatic=false,rolling=false;
+const snakes={20:8,17:5,24:13},ladders={3:11,7:16,14:22};
+function wait(fn,ms){timers.push(setTimeout(()=>{if(active)fn()},ms))}
+function clear(){timers.forEach(clearTimeout);timers=[];active=false;automatic=false;rolling=false}
+function center(n){const row=Math.floor((n-1)/5),col=(row%2?4-(n-1)%5:(n-1)%5);return [60+col*120,540-row*120]}
+function drawBoard(){
+ const ctx=bc.getContext('2d');ctx.clearRect(0,0,600,600);ctx.lineCap='round';
+ for(let n=1;n<=25;n++){const [x,y]=center(n);ctx.fillStyle=n===25?'#f9cc70':n===1?'#b7f0d9':(n+Math.floor((n-1)/5))%2?'#eff4e0':'#bbe0cf';ctx.fillRect(x-58,y-58,116,116);ctx.fillStyle='#203c38';ctx.font='bold 30px system-ui';ctx.textAlign='left';ctx.fillText(n===25?'★ 25':String(n),x-47,y-27)}
+ for(const [a,b] of Object.entries(ladders)){const [x,y]=center(+a),[u,v]=center(b),dx=u-x,dy=v-y,dist=Math.hypot(dx,dy),px=-dy/dist*12,py=dx/dist*12;ctx.strokeStyle='#80521f';ctx.lineWidth=7;for(let side of [-1,1]){ctx.beginPath();ctx.moveTo(x+side*px,y+side*py);ctx.lineTo(u+side*px,v+side*py);ctx.stroke()}for(let t=.08;t<1;t+=.14){ctx.beginPath();ctx.moveTo(x+dx*t-px,y+dy*t-py);ctx.lineTo(x+dx*t+px,y+dy*t+py);ctx.stroke()}}
+ for(const [a,b] of Object.entries(snakes)){const [x,y]=center(+a),[u,v]=center(b),dx=u-x,dy=v-y,d=Math.hypot(dx,dy);ctx.strokeStyle='#287d63';ctx.lineWidth=16;ctx.beginPath();for(let k=0;k<=50;k++){let t=k/50,off=Math.sin(t*Math.PI*5)*22*Math.sin(t*Math.PI);let X=x+dx*t-dy/d*off,Y=y+dy*t+dx/d*off;k===0?ctx.moveTo(X,Y):ctx.lineTo(X,Y)}ctx.stroke();ctx.fillStyle='#287d63';ctx.beginPath();ctx.arc(x,y,15,0,Math.PI*2);ctx.fill();ctx.fillStyle='white';ctx.beginPath();ctx.arc(x-5,y-3,3,0,Math.PI*2);ctx.arc(x+5,y-3,3,0,Math.PI*2);ctx.fill()}
+ const [x,y]=center(position);ctx.fillStyle='#142b48';ctx.beginPath();ctx.arc(x,y+14,25,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=6;ctx.stroke();ctx.font='bold 25px system-ui';ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText('★',x,y+23)
+}
+function label(c,i){return c.querySelector('h3,h4,.group-name,.day-name')?.textContent?.trim()||((c.classList.contains('day-card')?'วัน':'กลุ่ม ')+(i+1))}
+function drawWheel(indices){const ctx=wc.getContext('2d'),n=indices.length,step=Math.PI*2/n;ctx.clearRect(0,0,640,640);ctx.save();ctx.translate(320,320);for(let i=0;i<n;i++){let a=-Math.PI/2-step/2+i*step;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,304,a,a+step);ctx.closePath();ctx.fillStyle=palette[i%palette.length];ctx.fill();ctx.lineWidth=4;ctx.strokeStyle='#ffffffb0';ctx.stroke();ctx.save();ctx.rotate(-Math.PI/2+i*step);ctx.translate(205,0);ctx.rotate(Math.PI/2);ctx.fillStyle='#fff';ctx.font='bold '+(n>8?23:30)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';let t=label(cards[indices[i]],indices[i]);ctx.fillText(t.length>16?t.slice(0,14)+'…':t,0,0,152);ctx.restore()}ctx.beginPath();ctx.arc(0,0,305,0,Math.PI*2);ctx.strokeStyle='#ffdb91';ctx.lineWidth=12;ctx.stroke();ctx.beginPath();ctx.arc(0,0,49,0,Math.PI*2);ctx.fillStyle='#f7e6b2';ctx.fill();ctx.fillStyle='#243449';ctx.font='bold 39px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('★',0,1);ctx.restore()}
+function end(){if(!active)return;clear();if(dlg.open)dlg.close();if(chosen>=0&&cards[chosen]){cards.forEach(c=>c.classList.remove('arcade-highlight'));cards[chosen].classList.add('arcade-highlight')}play.hidden=true;dlg.dataset.play='theme'}
+function diceTurn(){if(!active||rolling||position===25)return;rolling=true;roll.disabled=true;let d=1+rnd(6);dice.textContent='⚀⚁⚂⚃⚄⚅'[d-1]||String(d);turns++;status.textContent='ทอยได้ '+d+' แต้ม';let target=Math.min(25,position+d);function step(){if(position<target){position++;drawBoard();wait(step,100);return}let other=ladders[position]||snakes[position];if(other){status.textContent=other>position?'ขึ้นบันไดไปช่อง '+other:'เจองู! ลงมาช่อง '+other;wait(()=>{position=other;drawBoard();done()},450)}else done()}function done(){rolling=false;roll.disabled=position===25;if(position===25){status.textContent='ถึงเส้นชัยแล้ว! พร้อมเปิดผล';auto.disabled=true;wait(end,900)}else{if(!ladders[target]&&!snakes[target])status.textContent='อยู่ช่อง '+position+' / 25 · ทอยได้ '+d;if(automatic)wait(diceTurn,450)}}wait(step,220)}
+roll.onclick=diceTurn;auto.onclick=()=>{automatic=!automatic;auto.textContent=automatic?'หยุดอัตโนมัติ':'เล่นอัตโนมัติ';if(automatic)diceTurn()};
+// The original theme dialog is suppressed for game selections before the main click listener.
+// This keeps computation and autosave in the original handler; games only read the generated cards.
+let old=null,button=null;
+for(const id of ['generateGroup','generateDuty']){const b=q(id);if(!b)continue;b.addEventListener('click',()=>{old=typeof result==='undefined'?null:result;if(mode==='theme')dlg.dataset.play='theme'},true);
+ b.addEventListener('click',()=>{
+ if(mode==='theme'||!effects.checked||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const r=typeof result==='undefined'?null:result;if(!r||r===old||r.id===old?.id||q('appStatus')?.classList.contains('error'))return;
+ // Cancel legacy timers by closing the old modal, then reopen after its close event.
+ if(dlg.open)dlg.close();
+ const currentMode=mode;button=b;
+ setTimeout(()=>{
+ if(!r||result?.id!==r.id||mode!==currentMode||!effects.checked)return;
+ cards=Array.from(q('resultContent').querySelectorAll('.group-card,.day-card'));if(!cards.length)return;
+ cards.forEach(c=>c.classList.remove('arcade-highlight'));clear();active=true;chosen=-1;dlg.dataset.play=currentMode;play.hidden=false;wheel.hidden=currentMode!=='wheel';board.hidden=currentMode!=='snake';
+ dlg.querySelector('#fxTitle').textContent=currentMode==='wheel'?'วงล้อเปิดภารกิจ':'บันไดงูเปิดภารกิจ';dlg.querySelector('.fx-kicker').textContent=r.type==='group'?'ผลกลุ่มคำนวณแล้ว':'ตารางเวรคำนวณแล้ว';
+ skip.textContent='ข้ามเกม · ดูผลทันที';
+ try{dlg.showModal()}catch(e){clear();play.hidden=true;return}
+ if(currentMode==='wheel'){
+ chosen=rnd(cards.length);let indices=Array.from({length:cards.length},(_,i)=>i).filter(i=>i!==chosen);for(let i=indices.length-1;i>0;i--){const j=rnd(i+1);[indices[i],indices[j]]=[indices[j],indices[i]]}indices=indices.slice(0,11);indices.splice(rnd(indices.length+1),0,chosen);
+ drawWheel(indices);wc.style.transition='none';wc.style.transform='rotate(0deg)';void wc.offsetWidth;wc.style.transition='';status.textContent='กำลังหมุนวงล้อ…';const a=indices.indexOf(chosen)*360/indices.length;requestAnimationFrame(()=>{if(active)wc.style.transform='rotate('+(2160-a)+'deg)'});
+ wait(()=>{status.textContent='เปิด '+label(cards[chosen],chosen)+' ก่อน!';wait(end,1700)},3250);
+ }else{position=1;turns=0;automatic=false;rolling=false;roll.disabled=false;auto.disabled=false;auto.textContent='เล่นอัตโนมัติ';dice.textContent='⚀';drawBoard();status.textContent='เริ่มช่อง 1 · ทอยลูกเต๋าเพื่อไปช่อง 25';roll.focus({preventScroll:true})}
+ },80);
+ });
+}
+skip.addEventListener('click',()=>{if(active)end()});dlg.addEventListener('cancel',()=>{if(active)end()});dlg.addEventListener('close',()=>{if(active){clear();play.hidden=true;dlg.dataset.play='theme'}skip.textContent='ข้ามเอฟเฟกต์ · ดูผลทันที';if(button&&document.contains(button))button.focus({preventScroll:true})});
+window.addEventListener('pagehide',clear);window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',e=>{if(e.matches&&active)end()});
+})();
+</script>
+
 </body></html>
