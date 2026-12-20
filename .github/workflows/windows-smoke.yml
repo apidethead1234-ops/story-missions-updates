@@ -1,0 +1,64 @@
+name: Windows mandatory update smoke test
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify actual Windows EXE and public HTTPS update
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $base = Join-Path $env:RUNNER_TEMP 'story-smoke'
+          New-Item -ItemType Directory -Force $base | Out-Null
+          $exe = Join-Path $base 'StoryMissions.exe'
+          [IO.File]::WriteAllBytes($exe,[Convert]::FromBase64String((Get-Content 'Windows-launcher.exe.b64' -Raw)))
+          $env:LOCALAPPDATA = Join-Path $base 'appdata'
+          New-Item -ItemType Directory -Force $env:LOCALAPPDATA | Out-Null
+          $override = Join-Path $base 'update-url.txt'
+          Set-Content $override 'offline' -Encoding ascii
+          function Run-Once {
+            $p = Start-Process -FilePath $exe -ArgumentList '--check-update-once' -PassThru
+            if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'Windows process timed out' }
+            if ($p.ExitCode -ne 0) { throw "Windows EXE exit code $($p.ExitCode)" }
+          }
+          function Assert-Version([string]$expected) {
+            $marker = Get-Content (Join-Path $root 'StoryMissions_UpdateStatus.js') -Raw
+            if ($marker.Trim() -ne "window.KruApidetStoryUpdateVersion=$expected;") { throw "Wrong version: $marker" }
+          }
+          $root = Join-Path $env:LOCALAPPDATA 'KruApidet\StoryMissions'
+          Run-Once
+          Assert-Version '10500'
+          Write-Host 'PASS: Windows loader and BCrypt signature verification, offline v1.5.0'
+          $sentinel = Join-Path $root 'synthetic-data.txt'
+          Set-Content $sentinel 'preserve-demo-data'
+          Remove-Item $override
+          Run-Once
+          Assert-Version '10501'
+          $raw = (Get-Content 'StoryMissions.kruupdate.b64' -Raw) -replace '^KASM64V1\s*',''
+          $expected = [Convert]::FromBase64String($raw)
+          $actual = [IO.File]::ReadAllBytes((Join-Path $root 'current.kruupdate'))
+          if ([Convert]::ToBase64String($actual) -ne [Convert]::ToBase64String($expected)) { throw 'Downloaded package differs' }
+          if ((Get-Content $sentinel) -ne 'preserve-demo-data') { throw 'Data changed' }
+          if (-not (Test-Path (Join-Path $root 'previous.kruupdate'))) { throw 'Missing signed backup' }
+          $page = Get-Content (Join-Path $root 'StoryMissions.html') -Raw
+          if ($page -notmatch 'Windows Desktop v1\.5\.1') { throw 'HTML not updated' }
+          Write-Host 'PASS: real WinHTTP public GitHub download, forced v1.5.0 -> v1.5.1, backup and data preserved'
+          Run-Once
+          Assert-Version '10501'
+          Write-Host 'PASS: repeat check retains installed version'
+          Set-Content $override 'offline' -Encoding ascii
+          $env:LOCALAPPDATA = Join-Path $base 'tampered'
+          New-Item -ItemType Directory -Force $env:LOCALAPPDATA | Out-Null
+          $root = Join-Path $env:LOCALAPPDATA 'KruApidet\StoryMissions'
+          $expected[30] = $expected[30] -bxor 1
+          [IO.File]::WriteAllBytes((Join-Path $base 'StoryMissions.kruupdate'),$expected)
+          Run-Once
+          Assert-Version '10500'
+          Write-Host 'PASS: tampered package fails real Windows BCrypt verification'
