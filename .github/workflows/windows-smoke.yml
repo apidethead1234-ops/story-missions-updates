@@ -1,7 +1,7 @@
 name: Windows mandatory update smoke test
 on:
   push:
-    branches: [main]
+    branches: [ui-v154]
     paths: ['StoryMissions.kruupdate.b64','Windows-launcher.exe.b64']
   workflow_dispatch:
 permissions:
@@ -39,9 +39,9 @@ jobs:
           Write-Host 'PASS: Windows loader and BCrypt signature verification, offline v1.5.0'
           $sentinel = Join-Path $root 'synthetic-data.txt'
           Set-Content $sentinel 'preserve-demo-data'
-          Remove-Item $override
+          Set-Content $override 'https://raw.githubusercontent.com/apidethead1234-ops/story-missions-updates/ui-v154/StoryMissions.kruupdate.b64' -Encoding ascii
           Run-Once
-          Assert-Version '10503'
+          Assert-Version '10504'
           $raw = (Get-Content 'StoryMissions.kruupdate.b64' -Raw) -replace '^KASM64V1\s*',''
           $expected = [Convert]::FromBase64String($raw)
           $actual = [IO.File]::ReadAllBytes((Join-Path $root 'current.kruupdate'))
@@ -49,10 +49,10 @@ jobs:
           if ((Get-Content $sentinel) -ne 'preserve-demo-data') { throw 'Data changed' }
           if (-not (Test-Path (Join-Path $root 'previous.kruupdate'))) { throw 'Missing signed backup' }
           $page = Get-Content (Join-Path $root 'StoryMissions.html') -Raw
-          if ($page -notmatch 'Windows Desktop v1\.5\.3') { throw 'HTML not updated' }
-          Write-Host 'PASS: real WinHTTP public GitHub download, forced v1.5.0 -> v1.5.3, backup and data preserved'
+          if ($page -notmatch 'Windows Desktop v1\.5\.4') { throw 'HTML not updated' }
+          Write-Host 'PASS: real WinHTTP public GitHub download, forced v1.5.0 -> v1.5.4, backup and data preserved'
           Run-Once
-          Assert-Version '10503'
+          Assert-Version '10504'
           Write-Host 'PASS: repeat check retains installed version'
           Set-Content $override 'offline' -Encoding ascii
           $env:LOCALAPPDATA = Join-Path $base 'tampered'
