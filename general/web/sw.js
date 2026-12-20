@@ -1,4 +1,4 @@
-const CACHE='story-missions-general-1.6.0';
+const CACHE='story-missions-general-1.7.0';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
 self.addEventListener('message',e=>{if(e.data==='ACTIVATE')self.skipWaiting()});

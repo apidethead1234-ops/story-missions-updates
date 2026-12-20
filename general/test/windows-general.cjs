@@ -25,11 +25,11 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
  const before=await p.evaluate(()=>JSON.stringify(result.groups));
  fs.writeFileSync(path.join(root,'synthetic-data.txt'),'preserve-demo-data');
  fs.unlinkSync(override);
- for(let i=0;i<4&&ver()!=='window.KruApidetStoryGeneralUpdateVersion=10600;';i++){launch();if(ver()!=='window.KruApidetStoryGeneralUpdateVersion=10600;')await delay(8000)}
- assert.equal(ver(),'window.KruApidetStoryGeneralUpdateVersion=10600;');
+ for(let i=0;i<4&&ver()!=='window.KruApidetStoryGeneralUpdateVersion=10700;';i++){launch();if(ver()!=='window.KruApidetStoryGeneralUpdateVersion=10700;')await delay(8000)}
+ assert.equal(ver(),'window.KruApidetStoryGeneralUpdateVersion=10700;');
  const expected=Buffer.from(fs.readFileSync('general/StoryMissionsGeneral.kruupdate.b64','utf8').replace(/^KASM64V1\s*/,''),'base64');
  assert.deepEqual(fs.readFileSync(path.join(root,'current.kruupdate')),expected);assert.ok(fs.existsSync(path.join(root,'previous.kruupdate')));assert.equal(fs.readFileSync(path.join(root,'synthetic-data.txt'),'utf8'),'preserve-demo-data');
- await p.waitForFunction(()=>document.querySelector('.footer')?.textContent.includes('v1.6.0'),null,{timeout:60000});
+ await p.waitForFunction(()=>document.querySelector('.footer')?.textContent.includes('v1.7.0'),null,{timeout:60000});
  assert.equal(await p.locator('#rosterInput').inputValue(),draft);assert.equal(await p.evaluate(()=>room().students.length),12);assert.equal(await p.evaluate(()=>room().history.length),h);
  assert.equal(await p.evaluate(()=>JSON.stringify(result.groups)),before);console.log('PASS actual WinHTTP update and Edge forced reload preserve roster, history and unsaved draft/result');
  if(!(await p.locator('#rosterInput').isVisible()))await p.locator('.roster-manage > summary').click();
@@ -47,12 +47,12 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
  assert.deepEqual(errors,[]);
  await p.reload();assert.equal(await p.locator('#themeChoice').inputValue(),'toybox');
  await p.emulateMedia({reducedMotion:'reduce'});await p.locator('[data-tab=group]').click();await p.locator('#generateGroup').click();assert.equal(await p.locator('#missionReveal').isVisible(),false);console.log('PASS reduced motion, preferences and immediate result');
- launch();assert.equal(ver(),'window.KruApidetStoryGeneralUpdateVersion=10600;');console.log('PASS repeated online check');
+ launch();assert.equal(ver(),'window.KruApidetStoryGeneralUpdateVersion=10700;');console.log('PASS repeated online check');
  // Test current public executable too, independent user directory.
  const fresh=path.join(base,'fresh'),currentExe=path.join(base,'Current.exe');
- fs.mkdirSync(fresh);fs.copyFileSync('general/web/StoryMissions_General_v1.6.0.exe',currentExe);fs.writeFileSync(override,'offline');
+ fs.mkdirSync(fresh);fs.copyFileSync('general/web/StoryMissions_General_v1.7.0.exe',currentExe);fs.writeFileSync(override,'offline');
  execFileSync(currentExe,['--check-update-once'],{env:{...env,LOCALAPPDATA:fresh},timeout:60000,windowsHide:true});
- assert.match(fs.readFileSync(path.join(fresh,'KruApidet','StoryMissionsGeneral','StoryMissionsGeneral_UpdateStatus.js'),'utf8'),/10600/);
- console.log('PASS current distributed EXE installs verified baseline v1.6.0'); 
+ assert.match(fs.readFileSync(path.join(fresh,'KruApidet','StoryMissionsGeneral','StoryMissionsGeneral_UpdateStatus.js'),'utf8'),/10700/);
+ console.log('PASS current distributed EXE installs verified baseline v1.7.0'); 
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

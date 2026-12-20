@@ -16,6 +16,8 @@ jobs:
         run: npm install --no-save --ignore-scripts playwright-core@1.52.0
       - name: Run real Windows EXE update, Edge data continuity and effects
         run: node general/test/windows-general.cjs
+      - name: Verify arcade games in Edge at mobile, tablet and desktop sizes
+        run: node general/test/arcade.cjs
   pages:
     needs: windows
     runs-on: ubuntu-latest
