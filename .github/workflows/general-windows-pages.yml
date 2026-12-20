@@ -1,0 +1,38 @@
+name: General Edition - Windows and Web verification
+on:
+  push:
+    branches: [main]
+    paths: ['general/**', '.github/workflows/general-windows-pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Microsoft Edge automation dependency
+        run: npm install --no-save --ignore-scripts playwright-core@1.52.0
+      - name: Run real Windows EXE update, Edge data continuity and effects
+        run: node general/test/windows-general.cjs
+  pages:
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: general/web
+      - name: Deploy only public General Edition
+        id: deployment
+        uses: actions/deploy-pages@v4
