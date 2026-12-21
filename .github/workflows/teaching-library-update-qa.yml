@@ -1,0 +1,180 @@
+name: Teaching Library Standalone Windows update QA
+on:
+  push:
+    paths:
+      - '.github/workflows/teaching-library-update-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-test:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify signed update on Windows PowerShell
+        shell: powershell
+        run: |
+          # Standalone web auto-update. This script is trusted locally; remote packages
+          # can replace only web assets, never the launcher, update keys or teaching data.
+          $ErrorActionPreference='Stop'
+          $script:UpdateOrigin='https://raw.githubusercontent.com/apidethead1234-ops/story-missions-updates/main/teaching-library/'
+          $script:Product='KruApidet.TeachingLibrary.Standalone'
+          $script:MaxPayload=12582912
+          function Get-TextFile($p){ [IO.File]::ReadAllText($p,[Text.Encoding]::UTF8) }
+          function Write-JsonFile($p,$obj){
+              $tmp="$p.tmp"
+              [IO.File]::WriteAllText($tmp,($obj|ConvertTo-Json -Compress -Depth 5),[Text.UTF8Encoding]::new($false))
+              if([IO.File]::Exists($p)){[IO.File]::Replace($tmp,$p,$null)}else{[IO.File]::Move($tmp,$p)}
+          }
+          function Fetch-UpdateBytes([string]$url,[int]$max,[int]$timeout=6000){
+              if(!$url.StartsWith($script:UpdateOrigin,[StringComparison]::Ordinal) -or $url.Substring($script:UpdateOrigin.Length) -notmatch '^[A-Za-z0-9._/-]+$' -or $url.Contains('..')){throw 'Untrusted update URL'}
+              [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
+              $req=[Net.HttpWebRequest]::Create($url)
+              $req.Timeout=$timeout;$req.ReadWriteTimeout=$timeout;$req.AllowAutoRedirect=$false
+              $req.UserAgent='KruApidetTeachingLibrary/1.8';$req.CachePolicy=[Net.Cache.RequestCachePolicy]::new([Net.Cache.RequestCacheLevel]::Reload)
+              $resp=$null;$stream=$null;$mem=[IO.MemoryStream]::new()
+              try{
+                  $resp=$req.GetResponse()
+                  if([int]$resp.StatusCode -ne 200 -or $resp.ContentLength -gt $max){throw 'Unexpected HTTP response'}
+                  $stream=$resp.GetResponseStream();$buf=New-Object byte[] 16384
+                  $watch=[Diagnostics.Stopwatch]::StartNew()
+                  while(($n=$stream.Read($buf,0,$buf.Length)) -gt 0){
+                      if($mem.Length+$n -gt $max -or $watch.ElapsedMilliseconds -gt 20000){throw 'Update download limit exceeded'}
+                      $mem.Write($buf,0,$n)
+                  }
+                  return ,$mem.ToArray()
+              }finally{if($stream){$stream.Dispose()};if($resp){$resp.Dispose()};$mem.Dispose()}
+          }
+          function Verify-Manifest($m,$config){
+              if($m.product -cne $script:Product -or [string]$m.version -notmatch '^\d{1,4}\.\d{1,4}\.\d{1,4}$' -or [string]$m.sha256 -cnotmatch '^[a-f0-9]{64}$'){throw 'Invalid manifest'}
+              if([string]$m.url -cne ($script:UpdateOrigin+'release-'+$m.version+'.b64')){throw 'Incorrect release URL'}
+              if($m.size -isnot [int] -and $m.size -isnot [long]){throw 'Invalid size'}
+              if($m.size -lt 32 -or $m.size -gt $script:MaxPayload){throw 'Invalid payload size'}
+              $data=[Text.Encoding]::UTF8.GetBytes("$($m.product)`n$($m.version)`n$($m.url)`n$($m.sha256)`n$($m.size)")
+              $rsa=[Security.Cryptography.RSACryptoServiceProvider]::new()
+              try{
+                  $rsa.FromXmlString([string]$config.publicKey)
+                  if(!$rsa.PublicOnly -or $rsa.KeySize -lt 2048 -or !$rsa.VerifyData($data,[Security.Cryptography.CryptoConfig]::MapNameToOID('SHA256'),[Convert]::FromBase64String([string]$m.signature))){throw 'Invalid release signature'}
+              }finally{$rsa.Dispose()}
+          }
+          function Decode-Update($m,$cfg,[byte[]]$encoded){
+              $cipher=[Convert]::FromBase64String([Text.Encoding]::ASCII.GetString($encoded))
+              $sha=[Security.Cryptography.SHA256]::Create();try{$hash=([BitConverter]::ToString($sha.ComputeHash($cipher))).Replace('-','').ToLowerInvariant()}finally{$sha.Dispose()}
+              if($hash -cne $m.sha256 -or $cipher.Length -ne $m.size -or $cipher.Length -lt 32 -or ($cipher.Length-16)%16 -ne 0){throw 'Release hash or size does not match'}
+              $key=[Convert]::FromBase64String([string]$cfg.encryptionKey)
+              if($key.Length -ne 32){throw 'Incorrect channel key'}
+              $aes=[Security.Cryptography.Aes]::Create()
+              try{
+                  $aes.Key=$key;$aes.IV=[byte[]]$cipher[0..15];$aes.Mode=[Security.Cryptography.CipherMode]::CBC;$aes.Padding=[Security.Cryptography.PaddingMode]::PKCS7
+                  $dec=$aes.CreateDecryptor();try{return ,$dec.TransformFinalBlock($cipher,16,$cipher.Length-16)}finally{$dec.Dispose()}
+              }finally{$aes.Dispose()}
+          }
+          function Install-WebRelease([string]$root,[byte[]]$zipBytes,[string]$version){
+              Add-Type -AssemblyName System.IO.Compression
+              $web=Join-Path $root 'web';$prior=Join-Path $root 'web.previous';$stage=Join-Path $root ('web.stage.'+[guid]::NewGuid().ToString('N'))
+              $m=[IO.MemoryStream]::new($zipBytes);$zip=$null
+              try{
+                  $zip=[IO.Compression.ZipArchive]::new($m,[IO.Compression.ZipArchiveMode]::Read)
+                  if($zip.Entries.Count -lt 1 -or $zip.Entries.Count -gt 1000){throw 'Unexpected archive contents'}
+                  $seen=@{};$total=0L
+                  foreach($entry in $zip.Entries){
+                      $rel=$entry.FullName
+                      if($rel -notmatch '^[A-Za-z0-9_-][A-Za-z0-9_.-]*(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*$' -or $rel.Contains('..') -or $rel -match '(^|/)(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])([./]|$)' -or $rel -match '(^|/)(initial-data\.json|version\.json|update-status\.json)$' -or $rel -notmatch '\.(html|css|js|mjs|json|png|gif|jpg|jpeg|webp|ico|svg|pdf|wasm|txt|ttf|otf|pfb|bcmap)$' -or $seen.ContainsKey($rel)){throw 'Unsafe archive path'}
+                      if(($entry.ExternalAttributes -shr 16 -band 0xF000) -eq 0xA000){throw 'Symbolic links are not allowed'}
+                      $seen[$rel]=$true;$total+=$entry.Length
+                      if($entry.Length -le 0 -or $total -gt 52428800){throw 'Archive exceeds safe size'}
+                  }
+                  Copy-Item -LiteralPath $web -Destination $stage -Recurse
+                  foreach($entry in $zip.Entries){
+                      $dest=Join-Path $stage ($entry.FullName.Replace('/',[IO.Path]::DirectorySeparatorChar));$parent=Split-Path $dest -Parent
+                      [void][IO.Directory]::CreateDirectory($parent)
+                      $src=$entry.Open();$dst=$null
+                      try{$dst=[IO.File]::Open($dest,[IO.FileMode]::Create,[IO.FileAccess]::Write,[IO.FileShare]::None);$src.CopyTo($dst)}finally{if($dst){$dst.Dispose()};$src.Dispose()}
+                  }
+                  foreach($required in @('index.html','app.js','style.css','qr.js')){if(![IO.File]::Exists((Join-Path $stage $required))){throw 'Missing web application file'}}
+                  Write-JsonFile (Join-Path $stage 'version.json') @{version=$version;product=$script:Product}
+                  if([IO.Directory]::Exists($prior)){Remove-Item -LiteralPath $prior -Recurse -Force}
+                  [IO.Directory]::Move($web,$prior)
+                  try{[IO.Directory]::Move($stage,$web)}catch{[IO.Directory]::Move($prior,$web);throw}
+              }finally{if($zip){$zip.Dispose()};$m.Dispose();if([IO.Directory]::Exists($stage)){Remove-Item -LiteralPath $stage -Recurse -Force}}
+          }
+          function Invoke-WebAutoUpdate([string]$root){
+              $web=Join-Path $root 'web';$prior=Join-Path $root 'web.previous'
+              if(![IO.Directory]::Exists($web) -and [IO.Directory]::Exists($prior)){[IO.Directory]::Move($prior,$web)}
+              $status=@{version='unknown';state='offline';checkedAt=[DateTime]::UtcNow.ToString('o')}
+              try{
+                  $v=Get-TextFile (Join-Path $web 'version.json')|ConvertFrom-Json
+                  $status.version=[string]$v.version
+                  if($v.product -cne $script:Product){throw 'Invalid local version'}
+                  $cfg=Get-TextFile (Join-Path $root 'update-channel.json')|ConvertFrom-Json
+                  if(!$cfg.auto){$status.state='disabled';return}
+                  $raw=Fetch-UpdateBytes ($script:UpdateOrigin+'manifest.json') 16384
+                  $man=[Text.Encoding]::UTF8.GetString($raw)|ConvertFrom-Json
+                  Verify-Manifest $man $cfg
+                  if([version]$man.version -le [version]$v.version){$status.state='current';return}
+                  $payload=Fetch-UpdateBytes ([string]$man.url) 16777216 10000
+                  $data=Decode-Update $man $cfg $payload
+                  Install-WebRelease $root $data ([string]$man.version)
+                  $status.version=[string]$man.version;$status.state='updated'
+              }catch{
+                  $status.state='unavailable';Write-Host ('Update skipped; local version retained: '+$_.Exception.Message)
+              }finally{
+                  if([IO.Directory]::Exists($web)){try{Write-JsonFile (Join-Path $web 'update-status.json') $status}catch{}}
+                  Write-Host ('Teaching Library version: '+$status.version+' / '+$status.state)
+              }
+          }
+          
+          
+          $ErrorActionPreference='Stop'
+          $public='<RSAKeyValue><Modulus>wtY2dR/A3v1hAcc317REuf58aqiPf0/SnH1I8RQXMQxC9aGLcrPwRJAEIZB2D+o4b4Eu3ZeFW+jDuSO20nIUXq8RmxupvLtzmy4iXhONjc4RyL9BG3eaJc80Ckl25L5ZE0fd6wWLlbk/nEF221ZY39Gj7RuXvTWNAzCxpohomjnS7fbG2OB/7XOT+3rFi4D0s1XPrk0Z3RY7xgcroMKkwpYsxNI30kPfiA5k7Doe0zQuycwId4cVVMYsKhjE9yfj+xg3OdG2Owmh2VP77vKixU5WJLxW2zzLfJ7m82DgkQ1eI5URhIsCms4aKRygx6zMfo8hYnJ6BJ1qm/5tcciNFLGY63Leiq6w7WVLFOJDIWyfnnPAilEnFitOabPPwe2+cXLD3hZ+1A+g3oSfBVM0dphy0Ni4efnVBD/ZVxAqm6GhmVSRph0cNdYH1qlZBr5LGZFa6iqqpx9N5nu3MGqg8ZZZSFJwUMmE/2SjQkulKiWp54m8rXIjkieqXkL2bwvd</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>'
+          Write-Host 'Windows actual HTTPS production manifest + encrypted payload verification'
+          $m=[Text.Encoding]::UTF8.GetString((Fetch-UpdateBytes ($script:UpdateOrigin+'manifest.json') 16384 15000))|ConvertFrom-Json
+          Verify-Manifest $m @{publicKey=$public}
+          $b64=Fetch-UpdateBytes ([string]$m.url) 16777216 15000
+          $cipher=[Convert]::FromBase64String([Text.Encoding]::ASCII.GetString($b64))
+          $sha=[Security.Cryptography.SHA256]::Create()
+          try{$h=([BitConverter]::ToString($sha.ComputeHash($cipher))).Replace('-','').ToLowerInvariant()}finally{$sha.Dispose()}
+          if($h -cne $m.sha256 -or $cipher.Length -ne $m.size){throw 'Live package hash mismatch'}
+          Write-Host "PASS real HTTPS signed version $($m.version)"
+          # Generate a completely unrelated, ephemeral test key and fake web data.
+          $root=Join-Path $env:RUNNER_TEMP ('teaching-qa-'+[guid]::NewGuid().ToString('N'))
+          $web=Join-Path $root 'web'
+          [void][IO.Directory]::CreateDirectory($web)
+          foreach($f in @('index.html','app.js','style.css','qr.js','initial-data.json')){[IO.File]::WriteAllText((Join-Path $web $f),'local-original')}
+          Write-JsonFile (Join-Path $web 'version.json') @{version='1.8.0';product=$script:Product}
+          $rsa=[Security.Cryptography.RSACryptoServiceProvider]::new(2048)
+          $rsa.PersistKeyInCsp=$false
+          $aes=[Security.Cryptography.Aes]::Create();$aes.KeySize=256;$aes.GenerateKey();$aes.GenerateIV();$aes.Mode=[Security.Cryptography.CipherMode]::CBC;$aes.Padding=[Security.Cryptography.PaddingMode]::PKCS7
+          $script:fixtureConfig=@{auto=$true;publicKey=$rsa.ToXmlString($false);encryptionKey=[Convert]::ToBase64String($aes.Key)}
+          Write-JsonFile (Join-Path $root 'update-channel.json') $script:fixtureConfig
+          Add-Type -AssemblyName System.IO.Compression
+          $stream=[IO.MemoryStream]::new()
+          $zip=[IO.Compression.ZipArchive]::new($stream,[IO.Compression.ZipArchiveMode]::Create,$true)
+          $entry=$zip.CreateEntry('app.js');$writer=[IO.StreamWriter]::new($entry.Open());$writer.Write('updated-synthetic');$writer.Dispose();$zip.Dispose()
+          $plain=$stream.ToArray();$stream.Dispose()
+          $enc=$aes.CreateEncryptor();$cipher=[byte[]]($aes.IV+$enc.TransformFinalBlock($plain,0,$plain.Length));$enc.Dispose();$aes.Dispose()
+          $sha=[Security.Cryptography.SHA256]::Create();$h=([BitConverter]::ToString($sha.ComputeHash($cipher))).Replace('-','').ToLowerInvariant();$sha.Dispose()
+          $script:fixtureManifest=@{product=$script:Product;version='1.8.1';url=($script:UpdateOrigin+'release-1.8.1.b64');sha256=$h;size=$cipher.Length}
+          $canonical="$($script:fixtureManifest.product)`n$($script:fixtureManifest.version)`n$($script:fixtureManifest.url)`n$($script:fixtureManifest.sha256)`n$($script:fixtureManifest.size)"
+          $script:fixtureManifest.signature=[Convert]::ToBase64String($rsa.SignData([Text.Encoding]::UTF8.GetBytes($canonical),[Security.Cryptography.CryptoConfig]::MapNameToOID('SHA256')))
+          $rsa.Dispose()
+          $script:fixturePayload=[Text.Encoding]::ASCII.GetBytes([Convert]::ToBase64String($cipher))
+          $script:bad=$true
+          function Fetch-UpdateBytes([string]$url,[int]$max,[int]$timeout=6000){
+           if($url.EndsWith('manifest.json')){return ,([Text.Encoding]::UTF8.GetBytes(($script:fixtureManifest|ConvertTo-Json -Compress)))}
+           $data=[byte[]]$script:fixturePayload.Clone();if($script:bad){$data[0]=if($data[0] -eq 65){66}else{65}}
+           return ,$data
+          }
+          Invoke-WebAutoUpdate $root
+          if((Get-TextFile (Join-Path $web 'app.js')) -cne 'local-original'){throw 'Bad package installed'}
+          Write-Host 'PASS tampered package refused'
+          $script:bad=$false
+          Invoke-WebAutoUpdate $root
+          if((Get-TextFile (Join-Path $web 'app.js')) -cne 'updated-synthetic'){throw 'Valid package not installed'}
+          if((Get-TextFile (Join-Path $web 'initial-data.json')) -cne 'local-original'){throw 'Seed changed'}
+          if(!(Test-Path (Join-Path $root 'web.previous/app.js'))){throw 'Backup missing'}
+          if((Get-TextFile (Join-Path $web 'version.json')|ConvertFrom-Json).version -ne '1.8.1'){throw 'Version mismatch'}
+          Write-Host 'PASS Windows PowerShell signed update, backup and preserved seed'
+          Invoke-WebAutoUpdate $root
+          if((Get-TextFile (Join-Path $web 'update-status.json')|ConvertFrom-Json).state -ne 'current'){throw 'Same release not skipped'}
+          Write-Host 'PASS current version skipped'
