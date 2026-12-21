@@ -5,6 +5,17 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
  fs.mkdirSync(env.LOCALAPPDATA);
  fs.writeFileSync(exe,Buffer.from(fs.readFileSync('general/Windows-launcher.exe.b64','utf8'),'base64'));fs.writeFileSync(override,'offline\n');
  const root=path.join(env.LOCALAPPDATA,'KruApidet','StoryMissionsGeneral'),app=path.join(root,'StoryMissionsGeneral.html'),marker=path.join(root,'StoryMissionsGeneral_UpdateStatus.js');
+ // Validate the current distribution independently before checking the older launcher's online transport.
+ const currentPath=path.join(base,'Current-preflight.exe'),preflightData=path.join(base,'preflight');fs.mkdirSync(preflightData);
+ fs.copyFileSync('general/web/StoryMissions_General_v1.7.6.exe',currentPath);
+ execFileSync(currentPath,['--check-update-once'],{env:{...env,LOCALAPPDATA:preflightData},timeout:60000,windowsHide:true});
+ assert.match(fs.readFileSync(path.join(preflightData,'KruApidet','StoryMissionsGeneral','StoryMissionsGeneral_UpdateStatus.js'),'utf8'),/10706/);
+ console.log('PASS current general distribution signed baseline installation');
+ const raw='https://raw.githubusercontent.com/apidethead1234-ops/story-missions-updates/main/general/StoryMissionsGeneral.kruupdate.b64';
+ const localUpdate=fs.readFileSync('general/StoryMissionsGeneral.kruupdate.b64');
+ try{const response=execFileSync('curl.exe',['--fail','--silent','--show-error','--max-time','12',raw],{maxBuffer:4000000});const decoded=Buffer.from(response.toString().replace(/^KASM64V1\s*/,''),'base64');console.log('DIAG raw data size',response.length,'version',decoded.readUInt32LE(8),'magic',decoded.subarray(0,8).toString(),'matches checkout',response.equals(localUpdate));}
+ catch(e){console.log('DIAG raw download failed',String(e.message).slice(0,300))}
+ 
  const launch=()=>execFileSync(exe,['--check-update-once'],{env,timeout:60000,windowsHide:true});
  const ver=()=>fs.readFileSync(marker,'utf8').trim();
  launch();assert.equal(ver(),'window.KruApidetStoryGeneralUpdateVersion=10504;');assert.match(fs.readFileSync(app,'utf8'),/Windows ครูทั่วไป v1\.5\.4/);
@@ -25,7 +36,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
  const before=await p.evaluate(()=>JSON.stringify(result.groups));
  fs.writeFileSync(path.join(root,'synthetic-data.txt'),'preserve-demo-data');
  fs.unlinkSync(override);
- for(let i=0;i<4&&ver()!=='window.KruApidetStoryGeneralUpdateVersion=10706;';i++){launch();if(ver()!=='window.KruApidetStoryGeneralUpdateVersion=10706;')await delay(8000)}
+ for(let i=0;i<8&&ver()!=='window.KruApidetStoryGeneralUpdateVersion=10706;';i++){launch();if(ver()!=='window.KruApidetStoryGeneralUpdateVersion=10706;')await delay(8000)}
  assert.equal(ver(),'window.KruApidetStoryGeneralUpdateVersion=10706;');
  const expected=Buffer.from(fs.readFileSync('general/StoryMissionsGeneral.kruupdate.b64','utf8').replace(/^KASM64V1\s*/,''),'base64');
  assert.deepEqual(fs.readFileSync(path.join(root,'current.kruupdate')),expected);assert.ok(fs.existsSync(path.join(root,'previous.kruupdate')));assert.equal(fs.readFileSync(path.join(root,'synthetic-data.txt'),'utf8'),'preserve-demo-data');
