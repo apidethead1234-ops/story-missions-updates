@@ -1,4 +1,4 @@
-const VERSION='1.7.8',CACHE='story-missions-general-'+VERSION;
+const VERSION='1.7.9',CACHE='story-missions-general-'+VERSION;
 const FILES=['./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(CACHE);
