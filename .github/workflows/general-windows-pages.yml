@@ -35,6 +35,11 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: general/web
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Allow Pages artifact metadata to propagate
+        run: sleep 15
       - name: Deploy only public General Edition
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
