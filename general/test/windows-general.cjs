@@ -25,11 +25,11 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
  const before=await p.evaluate(()=>JSON.stringify(result.groups));
  fs.writeFileSync(path.join(root,'synthetic-data.txt'),'preserve-demo-data');
  fs.unlinkSync(override);
- for(let i=0;i<4&&ver()!=='window.KruApidetStoryGeneralUpdateVersion=10702;';i++){launch();if(ver()!=='window.KruApidetStoryGeneralUpdateVersion=10702;')await delay(8000)}
- assert.equal(ver(),'window.KruApidetStoryGeneralUpdateVersion=10702;');
+ for(let i=0;i<4&&ver()!=='window.KruApidetStoryGeneralUpdateVersion=10703;';i++){launch();if(ver()!=='window.KruApidetStoryGeneralUpdateVersion=10703;')await delay(8000)}
+ assert.equal(ver(),'window.KruApidetStoryGeneralUpdateVersion=10703;');
  const expected=Buffer.from(fs.readFileSync('general/StoryMissionsGeneral.kruupdate.b64','utf8').replace(/^KASM64V1\s*/,''),'base64');
  assert.deepEqual(fs.readFileSync(path.join(root,'current.kruupdate')),expected);assert.ok(fs.existsSync(path.join(root,'previous.kruupdate')));assert.equal(fs.readFileSync(path.join(root,'synthetic-data.txt'),'utf8'),'preserve-demo-data');
- await p.waitForFunction(()=>document.querySelector('.footer')?.textContent.includes('v1.7.2'),null,{timeout:60000});
+ await p.waitForFunction(()=>document.querySelector('.footer')?.textContent.includes('v1.7.3'),null,{timeout:60000});
  assert.equal(await p.locator('#rosterInput').inputValue(),draft);assert.equal(await p.evaluate(()=>room().students.length),12);assert.equal(await p.evaluate(()=>room().history.length),h);
  assert.equal(await p.evaluate(()=>JSON.stringify(result.groups)),before);console.log('PASS actual WinHTTP update and Edge forced reload preserve roster, history and unsaved draft/result');
  if(!(await p.locator('#rosterInput').isVisible()))await p.locator('.roster-manage > summary').click();
@@ -61,12 +61,23 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
  assert.deepEqual(errors,[]);
  await p.reload();assert.equal(await p.locator('#themeChoice').inputValue(),'toybox');
  await p.emulateMedia({reducedMotion:'reduce'});await p.locator('[data-tab=group]').click();await p.locator('#generateGroup').click();assert.equal(await p.locator('#missionReveal').isVisible(),false);console.log('PASS reduced motion, preferences and immediate result');
- launch();assert.equal(ver(),'window.KruApidetStoryGeneralUpdateVersion=10702;');console.log('PASS repeated online check');
+ // Authentic logo and deliberate opt-in when the device reduces motion.
+ assert.equal(await p.locator('.kru-logo img').evaluate(el=>el.complete&&el.naturalWidth>0),true);
+ assert.equal(await p.locator('#motionToggle').getAttribute('aria-pressed'),'false');
+ await p.locator('#motionToggle').click();
+ assert.equal(await p.locator('#motionToggle').getAttribute('aria-pressed'),'true');
+ await p.locator('[data-play-mode=theme]').click();
+ await p.locator('#generateGroup').click();await p.locator('#missionReveal').waitFor({state:'visible'});
+ assert.notEqual(await p.locator('.fx-glyph').evaluate(el=>getComputedStyle(el).animationName),'none');
+ await p.locator('.fx-skip').click();await p.locator('#missionReveal').waitFor({state:'hidden'});
+ await p.locator('#motionToggle').click();await p.locator('#generateGroup').click();assert.equal(await p.locator('#missionReveal').isVisible(),false);
+ console.log('PASS authentic logo, explicit reduced-motion override, skip and disable controls');
+ launch();assert.equal(ver(),'window.KruApidetStoryGeneralUpdateVersion=10703;');console.log('PASS repeated online check');
  // Test current public executable too, independent user directory.
  const fresh=path.join(base,'fresh'),currentExe=path.join(base,'Current.exe');
- fs.mkdirSync(fresh);fs.copyFileSync('general/web/StoryMissions_General_v1.7.2.exe',currentExe);fs.writeFileSync(override,'offline');
+ fs.mkdirSync(fresh);fs.copyFileSync('general/web/StoryMissions_General_v1.7.3.exe',currentExe);fs.writeFileSync(override,'offline');
  execFileSync(currentExe,['--check-update-once'],{env:{...env,LOCALAPPDATA:fresh},timeout:60000,windowsHide:true});
- assert.match(fs.readFileSync(path.join(fresh,'KruApidet','StoryMissionsGeneral','StoryMissionsGeneral_UpdateStatus.js'),'utf8'),/10702/);
- console.log('PASS current distributed EXE installs verified baseline v1.7.2'); 
+ assert.match(fs.readFileSync(path.join(fresh,'KruApidet','StoryMissionsGeneral','StoryMissionsGeneral_UpdateStatus.js'),'utf8'),/10703/);
+ console.log('PASS current distributed EXE installs verified baseline v1.7.3'); 
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1)});
