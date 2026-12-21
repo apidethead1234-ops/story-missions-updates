@@ -23,7 +23,7 @@ jobs:
   reconnect:
     needs: build-fixture
     runs-on: windows-2022
-    timeout-minutes: 12
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -34,21 +34,27 @@ jobs:
       - name: Test public General Edition WinHTTP with a disposable fixture key and PWA
         shell: pwsh
         run: |
+          $ErrorActionPreference='Stop'
           $cert=$null
+          Write-Host 'Preparing isolated test TLS certificate'
           try {
             $cert=New-SelfSignedCertificate -DnsName localhost -CertStoreLocation Cert:\CurrentUser\My -KeyExportPolicy Exportable -Type SSLServerAuthentication -NotAfter (Get-Date).AddDays(1)
             $cer=Join-Path $env:RUNNER_TEMP 'test-localhost.cer'
             $pfx=Join-Path $env:RUNNER_TEMP 'test-localhost.pfx'
             $pw=[guid]::NewGuid().ToString()
+            Write-Host 'Exporting isolated test certificate'
             Export-Certificate -Cert $cert -FilePath $cer | Out-Null
-            Import-Certificate -FilePath $cer -CertStoreLocation Cert:\CurrentUser\Root | Out-Null
+            Write-Host 'Trust test certificate only on ephemeral CI VM'
+            Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+            Write-Host 'Export test-only TLS PFX'
             Export-PfxCertificate -Cert $cert -FilePath $pfx -Password (ConvertTo-SecureString $pw -AsPlainText -Force) | Out-Null
             $env:ARCADE_TEST_PFX=$pfx
             $env:ARCADE_TEST_PFX_PASSWORD=$pw
+            Write-Host 'Starting actual native WinHTTP recovery test'
             node general/reconnect-test/reconnect.cjs
             if ($LASTEXITCODE -ne 0) { throw "Reconnect test failed: $LASTEXITCODE" }
           } finally {
-            if ($cert) { Remove-Item "Cert:\CurrentUser\Root\$($cert.Thumbprint)" -ErrorAction SilentlyContinue; Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction SilentlyContinue }
+            if ($cert) { Remove-Item "Cert:\LocalMachine\Root\$($cert.Thumbprint)" -ErrorAction SilentlyContinue; Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction SilentlyContinue }
             if ($pfx) { Remove-Item $pfx -ErrorAction SilentlyContinue }
             if ($cer) { Remove-Item $cer -ErrorAction SilentlyContinue }
           }
