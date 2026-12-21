@@ -24,7 +24,7 @@ jobs:
           function Write-JsonFile($p,$obj){
               $tmp="$p.tmp"
               [IO.File]::WriteAllText($tmp,($obj|ConvertTo-Json -Compress -Depth 5),[Text.UTF8Encoding]::new($false))
-              if([IO.File]::Exists($p)){[IO.File]::Replace($tmp,$p,$null)}else{[IO.File]::Move($tmp,$p)}
+              if([IO.File]::Exists($p)){$bak=$p+'.bak.'+[guid]::NewGuid().ToString('N');try{[IO.File]::Replace($tmp,$p,$bak)}finally{if([IO.File]::Exists($bak)){[IO.File]::Delete($bak)}}}else{[IO.File]::Move($tmp,$p)}
           }
           function Fetch-UpdateBytes([string]$url,[int]$max,[int]$timeout=6000){
               if(!$url.StartsWith($script:UpdateOrigin,[StringComparison]::Ordinal) -or $url.Substring($script:UpdateOrigin.Length) -notmatch '^[A-Za-z0-9._/-]+$' -or $url.Contains('..')){throw 'Untrusted update URL'}
