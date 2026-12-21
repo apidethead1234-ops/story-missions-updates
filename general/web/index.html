@@ -67,7 +67,7 @@ body{background:radial-gradient(ellipse at 85% 0%,var(--scene2),transparent 48%)
 <body>
 <header class="header"><div class="header-inner"><div class="brand"><div class="mark" aria-hidden="true">KA</div><div><div class="eyebrow">STORY MISSIONS · ครูทั่วไป</div><h1>สุ่มกลุ่มและจัดเวร</h1></div></div></div></header>
 <div class="wrap">
-<div class="notice">เว็บครูทั่วไป v1.7.1 · รายชื่อเริ่มต้นว่าง · <span id="cloudStatus" role="status">กำลังโหลด…</span></div>
+<div class="notice">เว็บครูทั่วไป v1.7.2 · รายชื่อเริ่มต้นว่าง · <span id="cloudStatus" role="status">กำลังโหลด…</span></div>
 <div class="layout">
 <aside class="panel aside">
 <div class="headrow"><h2>รายชื่อนักเรียน</h2><span class="pill" id="rosterCount">0 คน</span></div>
@@ -93,16 +93,16 @@ body{background:radial-gradient(ellipse at 85% 0%,var(--scene2),transparent 48%)
 <div class="tools"><button class="primary" id="generateGroup">สุ่มกลุ่ม</button></div></section>
 <section id="dutyPanel" class="hide"><h2>จัดเวรรายสัปดาห์</h2><p class="muted">เลือกคาบและวันเรียน จัดคิวโดยให้นักเรียนที่ได้เวรน้อยกว่ามีโอกาสก่อน ไม่ซ้ำคนในคาบเดียวกัน</p>
 <div class="configuration">
-<div class="field"><label for="week">วันที่ในสัปดาห์</label><input type="date" id="week"></div>
+<div class="field"><label for="week">เลือกวันที่ในสัปดาห์</label><input type="date" id="week"><div class="selection-summary" id="weekRange" aria-live="polite"></div></div>
 <div class="field"><label for="people">จำนวนคนต่อคาบ</label><input type="number" id="people" min="1" max="10" value="2"></div>
-<div class="field span2"><label>เลือกวัน</label><div class="chips" id="days"></div></div>
-<div class="field span2"><label>เลือกคาบเรียน</label><div class="chips" id="periods"></div></div>
+<div class="field span2"><label>เลือกวัน</label><div class="chips" id="days"></div><div class="selection-summary" id="daySelection" aria-live="polite"></div></div>
+<div class="field span2"><label>เลือกคาบเรียน</label><div class="chips" id="periods"></div><div class="selection-summary" id="periodSelection" aria-live="polite"></div></div>
 <div class="span2 checkboxline"><input type="checkbox" id="avoidDuty" checked><label for="avoidDuty">นำประวัติเวรย้อนหลังมาช่วยกระจายภาระ</label></div>
 </div><div class="tools"><button class="primary" id="generateDuty">สุ่มตารางเวร</button></div></section>
 <section id="historyPanel" class="hide"><div class="headrow"><h2>ประวัติที่บันทึกไว้</h2><span class="pill" id="historyCount">0 รายการ</span></div><p class="muted">แยกเฉพาะห้องที่เลือก</p><div id="historyList"></div></section>
 <div id="appStatus" class="status" role="status"></div>
 <section id="resultPanel" class="result"><div class="print-title" id="printTitle"></div><div id="resultIntro" class="empty"><div><strong>ยังไม่มีผลการสุ่ม</strong><br>บันทึกรายชื่อนักเรียน แล้วกดสุ่ม</div></div><div id="resultContent"></div><div class="actions-bottom hide" id="resultActions"><button class="primary" id="saveResult">บันทึกผล</button><button class="outline" id="exportResult">ส่งออก CSV</button><button class="outline" id="printResult">พิมพ์ตาราง</button></div></section>
-</main></div><div class="footer">Story Missions · ครูทั่วไป · พัฒนาโดย Kru Apidet · Web v1.7.1 · <a href="./StoryMissions_General_v1.7.1.exe" download>ดาวน์โหลดโปรแกรม Windows</a></div></div>
+</main></div><div class="footer">Story Missions · ครูทั่วไป · พัฒนาโดย Kru Apidet · Web v1.7.2 · <a href="./StoryMissions_General_v1.7.2.exe" download>ดาวน์โหลดโปรแกรม Windows</a></div></div>
 <script>(function(root, factory){
   const api=factory(); if(typeof module==='object'&&module.exports) module.exports=api; else root.RandomCore=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
@@ -251,8 +251,15 @@ function setRoster(parsed){
  if(parsed.warnings.length&&!confirm(parsed.warnings.slice(0,8).join('\n')+'\nข้ามรายการซ้ำและบันทึกหรือไม่?'))return;
  room().students=parsed.students;const ok=persist();renderRoom();status('rosterStatus',(ok?'บันทึกแล้ว ':'บันทึกในหน้านี้เท่านั้น ')+parsed.students.length+' คน'+(parsed.warnings.length?' (ข้ามซ้ำ '+parsed.warnings.length+')':'')+(ok?'':' · กรุณาสำรองไฟล์'));
 }
+function updateSelectionSummary(){
+ const by=(a,b)=>a-b;
+ $('daySelection').textContent=selectedDays.length?'เลือก '+selectedDays.length+' วัน · '+[...selectedDays].sort(by).map(d=>daysThai[d]).join(', '):'ยังไม่เลือกวันเรียน';
+ $('periodSelection').textContent=selectedPeriods.length?'เลือก '+selectedPeriods.length+' คาบ · '+[...selectedPeriods].sort(by).join(', '):'ยังไม่เลือกคาบเรียน';
+ try{const monday=C.monday($('week').value);$('weekRange').textContent='สัปดาห์ '+prettyDate(monday)+' – '+prettyDate(C.dateAdd(monday,4))}catch(e){$('weekRange').textContent='เลือกวันที่เพื่อกำหนดสัปดาห์'}
+}
+$('week').addEventListener('change',updateSelectionSummary);
 function drawChips(id,values,label,selection){
- $(id).replaceChildren(...values.map(v=>{let b=button(label(v),()=>{const a=selection();const i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);b.setAttribute('aria-pressed',i>=0?'false':'true')},'chip');b.setAttribute('aria-pressed',selection().includes(v)?'true':'false');return b}));
+ $(id).replaceChildren(...values.map(v=>{let b=button(label(v),()=>{const a=selection();const i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);b.setAttribute('aria-pressed',i>=0?'false':'true');updateSelectionSummary()},'chip');b.setAttribute('aria-pressed',selection().includes(v)?'true':'false');return b}));updateSelectionSummary();
 }
 function renderResult(){
  if(!result)return; $('resultIntro').classList.add('hide');$('resultContent').replaceChildren();$('resultActions').classList.remove('hide');$('saveResult').disabled=!!result.saved;
@@ -903,4 +910,22 @@ window.addEventListener('pagehide',clear);window.matchMedia('(prefers-reduced-mo
 </script>
 
 
+
+<style id="duty-clarity">
+#dutyPanel .configuration .chips{display:flex;flex-wrap:wrap;gap:9px}
+#dutyPanel .configuration .chip{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:9px 14px;border:2px solid #a9b6c8;background:#fff;color:#26384e;font-weight:750;box-shadow:none;border-radius:12px;transition:background .15s,border-color .15s}
+#dutyPanel .configuration .chip:before{content:"";width:17px;height:17px;display:grid;place-items:center;flex-shrink:0;border:1.5px solid #76879b;border-radius:5px;background:#fff}
+#dutyPanel .configuration .chip[aria-pressed="true"]{background:#183b59;color:#fff;border-color:#183b59;box-shadow:0 2px 4px #17334c2a}
+#dutyPanel .configuration .chip[aria-pressed="true"]:before{content:"✓";font-size:13px;font-weight:900;background:#fff;color:#183b59;border-color:#fff}
+#dutyPanel .configuration .chip:focus-visible,#week:focus-visible{outline:3px solid #d97706;outline-offset:3px}
+#dutyPanel .configuration #week{min-height:50px;font-size:17px;color:#183b59;border:2px solid #a9b6c8;border-radius:12px;cursor:pointer}
+#dutyPanel .field .selection-summary{color:#26384e;font-size:13px;font-weight:650;line-height:1.65;margin-top:5px}
+#dutyPanel .schedule-card{grid-column:1/-1;display:flex;gap:10px;flex-direction:column;border:2px solid #1a526a;background:#e9f5f7;padding:15px;border-radius:15px;color:#103344}
+#dutyPanel .schedule-card[hidden]{display:none}
+#dutyPanel .schedule-card .schedule-label{font-size:13px;font-weight:700;color:#315c6c}
+#dutyPanel .schedule-card .schedule-slot{font-weight:800;font-size:20px;line-height:1.35}
+#dutyPanel .schedule-card .schedule-note{font-size:13px;color:#315c6c}
+#dutyPanel .field[hidden]{display:none}
+@media(max-width:520px){#dutyPanel .configuration .chips{gap:7px}#dutyPanel .configuration .chip{padding:9px 11px;min-height:48px;font-size:14px}#dutyPanel .schedule-card .schedule-slot{font-size:18px}}
+</style>
 </body></html>
