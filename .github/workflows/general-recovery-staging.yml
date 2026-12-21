@@ -1,0 +1,54 @@
+name: General Edition only - offline reconnect staging verification
+on:
+  push:
+    branches: [general-recovery-v171-test]
+permissions:
+  contents: read
+jobs:
+  build-fixture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build disposable public General Edition fixture
+        run: |
+          python3 -m pip install cryptography
+          python3 general/reconnect-test/build_fixture.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: general-reconnect-fixture
+          path: |
+            general/reconnect-test/general.exe
+            general/reconnect-test/general-candidate.b64
+            general/reconnect-test/baseline.sha256
+  reconnect:
+    needs: build-fixture
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: general-reconnect-fixture
+          path: general/reconnect-test
+      - run: npm install --no-save --ignore-scripts playwright-core@1.52.0
+      - name: Test public General Edition WinHTTP with a disposable fixture key and PWA
+        shell: pwsh
+        run: |
+          $cert=$null
+          try {
+            $cert=New-SelfSignedCertificate -DnsName localhost -CertStoreLocation Cert:\CurrentUser\My -KeyExportPolicy Exportable -Type SSLServerAuthentication -NotAfter (Get-Date).AddDays(1)
+            $cer=Join-Path $env:RUNNER_TEMP 'test-localhost.cer'
+            $pfx=Join-Path $env:RUNNER_TEMP 'test-localhost.pfx'
+            $pw=[guid]::NewGuid().ToString()
+            Export-Certificate -Cert $cert -FilePath $cer | Out-Null
+            Import-Certificate -FilePath $cer -CertStoreLocation Cert:\CurrentUser\Root | Out-Null
+            Export-PfxCertificate -Cert $cert -FilePath $pfx -Password (ConvertTo-SecureString $pw -AsPlainText -Force) | Out-Null
+            $env:ARCADE_TEST_PFX=$pfx
+            $env:ARCADE_TEST_PFX_PASSWORD=$pw
+            node general/reconnect-test/reconnect.cjs
+            if ($LASTEXITCODE -ne 0) { throw "Reconnect test failed: $LASTEXITCODE" }
+          } finally {
+            if ($cert) { Remove-Item "Cert:\CurrentUser\Root\$($cert.Thumbprint)" -ErrorAction SilentlyContinue; Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction SilentlyContinue }
+            if ($pfx) { Remove-Item $pfx -ErrorAction SilentlyContinue }
+            if ($cer) { Remove-Item $cer -ErrorAction SilentlyContinue }
+          }

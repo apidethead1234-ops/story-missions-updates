@@ -67,7 +67,7 @@ body{background:radial-gradient(ellipse at 85% 0%,var(--scene2),transparent 48%)
 <body>
 <header class="header"><div class="header-inner"><div class="brand"><div class="mark" aria-hidden="true">KA</div><div><div class="eyebrow">STORY MISSIONS · ครูทั่วไป</div><h1>สุ่มกลุ่มและจัดเวร</h1></div></div></div></header>
 <div class="wrap">
-<div class="notice">เว็บครูทั่วไป v1.7.0 · รายชื่อเริ่มต้นว่าง · <span id="cloudStatus" role="status">กำลังโหลด…</span></div>
+<div class="notice">เว็บครูทั่วไป v1.7.1 · รายชื่อเริ่มต้นว่าง · <span id="cloudStatus" role="status">กำลังโหลด…</span></div>
 <div class="layout">
 <aside class="panel aside">
 <div class="headrow"><h2>รายชื่อนักเรียน</h2><span class="pill" id="rosterCount">0 คน</span></div>
@@ -102,7 +102,7 @@ body{background:radial-gradient(ellipse at 85% 0%,var(--scene2),transparent 48%)
 <section id="historyPanel" class="hide"><div class="headrow"><h2>ประวัติที่บันทึกไว้</h2><span class="pill" id="historyCount">0 รายการ</span></div><p class="muted">แยกเฉพาะห้องที่เลือก</p><div id="historyList"></div></section>
 <div id="appStatus" class="status" role="status"></div>
 <section id="resultPanel" class="result"><div class="print-title" id="printTitle"></div><div id="resultIntro" class="empty"><div><strong>ยังไม่มีผลการสุ่ม</strong><br>บันทึกรายชื่อนักเรียน แล้วกดสุ่ม</div></div><div id="resultContent"></div><div class="actions-bottom hide" id="resultActions"><button class="primary" id="saveResult">บันทึกผล</button><button class="outline" id="exportResult">ส่งออก CSV</button><button class="outline" id="printResult">พิมพ์ตาราง</button></div></section>
-</main></div><div class="footer">Story Missions · ครูทั่วไป · พัฒนาโดย Kru Apidet · Web v1.7.0 · <a href="./StoryMissions_General_v1.7.0.exe" download>ดาวน์โหลดโปรแกรม Windows</a></div></div>
+</main></div><div class="footer">Story Missions · ครูทั่วไป · พัฒนาโดย Kru Apidet · Web v1.7.1 · <a href="./StoryMissions_General_v1.7.1.exe" download>ดาวน์โหลดโปรแกรม Windows</a></div></div>
 <script>(function(root, factory){
   const api=factory(); if(typeof module==='object'&&module.exports) module.exports=api; else root.RandomCore=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
@@ -626,12 +626,35 @@ document.getElementById('saveRoster').addEventListener('click',()=>{if(count.tex
  let installEvent=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;label.hidden=false});
  label.onclick=async()=>{if(installEvent){await installEvent.prompt();installEvent=null;label.hidden=true}};
  if(!('serviceWorker' in navigator)||location.protocol==='file:')return;
- let reg=null,reloading=false;
- const b=document.createElement('button');b.className='outline small';b.textContent='ตรวจอัปเดตเว็บ';ctrl.append(b);
- async function safeReload(){if(importBusy>0){alert('โปรดรอให้การนำเข้าเสร็จก่อน');return}try{if(window.storyGeneralCheckpoint?.()!==true)throw Error("Draft not persisted");}catch(e){alert('กรุณาสำรองร่างงานก่อนอัปเดต');return}if(!confirm('พบเวอร์ชันใหม่ ต้องการโหลดใหม่หลังบันทึกร่างงานหรือไม่?'))return;reloading=true;reg.waiting?.postMessage('ACTIVATE');}
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)location.reload()});
- navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(r=>{reg=r;let changed=()=>{if(r.waiting&&navigator.serviceWorker.controller)b.textContent='มีเวอร์ชันใหม่ · อัปเดต';};changed();r.addEventListener('updatefound',()=>r.installing?.addEventListener('statechange',changed));setInterval(()=>r.update().catch(()=>{}),300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{b.textContent='อัปเดตด้วยการโหลดหน้าใหม่'});
- b.onclick=async()=>{if(!reg){if(importBusy===0&&confirm('โหลดหน้าใหม่หรือไม่?'))location.reload();return}if(reg.waiting)return safeReload();try{await reg.update();if(reg.waiting)await safeReload();else alert('ตรวจอัปเดตแล้ว หากมีรุ่นใหม่ ปุ่มจะแสดงสถานะ')}catch(e){alert('ตรวจอัปเดตไม่ได้ในขณะนี้ ยังใช้งานออฟไลน์ได้')}};
+ let reg=null,checking=false,activating=false,reloadPending=false,retryTimer=0,retry=15000,wasControlled=!!navigator.serviceWorker.controller;
+ const b=document.createElement('button');b.className='outline small';b.id='webUpdateStatus';b.textContent='ตรวจอัปเดตเว็บ';ctrl.append(b);
+ function schedule(ms){clearTimeout(retryTimer);retryTimer=setTimeout(check,ms)}
+ function reloadWhenSafe(){
+  if(!reloadPending)return;
+  if(importBusy>0||document.querySelector('dialog[open]')){b.textContent='รอจบการนำเข้าหรือเกมก่อนอัปเดต';setTimeout(reloadWhenSafe,1500);return}
+  try{if(window.storyGeneralCheckpoint?.()!==true)throw Error('draft not persisted')}catch(e){b.textContent='ยังสำรองร่างไม่ได้ · ใช้งานต่อและสำรอง JSON ก่อนอัปเดต';setTimeout(reloadWhenSafe,15000);return}
+  location.reload()
+ }
+ function activate(){
+  if(!reg?.waiting||!navigator.serviceWorker.controller||activating)return;
+  if(importBusy>0||document.querySelector('dialog[open]')){b.textContent='มีรุ่นใหม่ · รอจบงานที่กำลังทำ';setTimeout(activate,1500);return}
+  try{if(window.storyGeneralCheckpoint?.()!==true)throw Error('draft not persisted')}catch(e){b.textContent='มีรุ่นใหม่ · ยังสำรองร่างไม่ได้';setTimeout(activate,15000);return}
+  activating=true;b.textContent='สำรองแล้ว · กำลังอัปเดต';reg.waiting.postMessage('ACTIVATE');
+ }
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!wasControlled){wasControlled=true;return}reloadPending=true;reloadWhenSafe()});
+ async function check(){
+  if(!reg||checking||activating)return;clearTimeout(retryTimer);if(!navigator.onLine){b.textContent='ออฟไลน์ · ใช้รุ่นนี้ได้ · รอเชื่อมต่อ';schedule(retry);retry=Math.min(retry*2,300000);return}
+  checking=true;b.textContent='กำลังตรวจอัปเดต';
+  try{if(reg.waiting){activate()}else{await reg.update();if(reg.waiting)activate();else b.textContent='ตรวจอัปเดตเว็บ'}retry=15000;schedule(300000)}
+  catch(e){b.textContent='เชื่อมต่อไม่ได้ · ใช้รุ่นนี้ต่อได้';schedule(retry);retry=Math.min(retry*2,300000)}
+  finally{checking=false}
+ }
+ function bind(r){reg=r;let changed=()=>{if(r.waiting&&navigator.serviceWorker.controller)activate()};changed();r.addEventListener('updatefound',()=>{const installing=r.installing;installing?.addEventListener('statechange',()=>{if(installing.state==='redundant'&&!r.waiting){b.textContent='ไฟล์อัปเดตไม่ครบ · ลองใหม่อัตโนมัติ';schedule(retry);retry=Math.min(retry*2,300000)}else changed()})});check()}
+ navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(bind).catch(()=>{b.textContent='ยังติดตั้งออฟไลน์ไม่ได้ · ลองโหลดใหม่เมื่อมีเน็ต'});
+ window.addEventListener('online',()=>{retry=15000;check()});window.addEventListener('offline',()=>{b.textContent='ออฟไลน์ · ใช้รุ่นนี้ได้ · รอเชื่อมต่อ'});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+ b.onclick=()=>{if(reloadPending){reloadWhenSafe();return}if(reg?.waiting){activate();return}if(reg)check();else if(importBusy===0&&window.storyGeneralCheckpoint?.()===true)location.reload()};
+
 })();
 </script><style id="missionFxStyle">
 :root[data-theme=blade]{--scene:#edf1f8;--scene2:#cbd5e1;--accent:#334155;--accent2:#946c29;--deep:#162337;--surface:#f8fafc;--frame:#c2c8d2;--scene-text:#1f334b;--scene-wash:#f2f5fb}
