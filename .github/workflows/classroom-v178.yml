@@ -1,0 +1,14 @@
+name: Story Missions v1.7.8 general preflight
+on:
+  push:
+    branches: [classroom-v178-test]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --ignore-scripts playwright-core@1.52.0
+      - run: node v178-test/windows.cjs general
