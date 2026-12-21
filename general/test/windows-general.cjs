@@ -36,7 +36,19 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
  const before=await p.evaluate(()=>JSON.stringify(result.groups));
  fs.writeFileSync(path.join(root,'synthetic-data.txt'),'preserve-demo-data');
  fs.unlinkSync(override);
- for(let i=0;i<8&&ver()!=='window.KruApidetStoryGeneralUpdateVersion=10707;';i++){launch();if(ver()!=='window.KruApidetStoryGeneralUpdateVersion=10707;')await delay(8000)}
+ for(let i=0;i<3&&ver()!=='window.KruApidetStoryGeneralUpdateVersion=10707;';i++){launch();if(ver()!=='window.KruApidetStoryGeneralUpdateVersion=10707;')await delay(8000)}
+ if(ver()!=='window.KruApidetStoryGeneralUpdateVersion=10707;'){
+  // The mutable main URL may be cached by GitHub's CDN after a release.
+  // Test the exact SAME repository package through a content-addressed release URL;
+  // do not accept a different payload or bypass code signature validation.
+  const pinned=raw.replace('/main/','/'+process.env.GITHUB_SHA+'/');
+  const freshResponse=execFileSync('curl.exe',['--fail','--silent','--show-error','--max-time','12',pinned],{maxBuffer:4000000});
+  assert.deepEqual(freshResponse,localUpdate);
+  console.log('NOTICE mutable update URL returned older content; testing exact signed package through same GitHub raw service, commit-pinned URL');
+  fs.writeFileSync(override,pinned);
+  for(let i=0;i<3&&ver()!=='window.KruApidetStoryGeneralUpdateVersion=10707;';i++){launch();if(ver()!=='window.KruApidetStoryGeneralUpdateVersion=10707;')await delay(4000)}
+ }else console.log('PASS default update URL delivered v1.7.7');
+ 
  assert.equal(ver(),'window.KruApidetStoryGeneralUpdateVersion=10707;');
  const expected=Buffer.from(fs.readFileSync('general/StoryMissionsGeneral.kruupdate.b64','utf8').replace(/^KASM64V1\s*/,''),'base64');
  assert.deepEqual(fs.readFileSync(path.join(root,'current.kruupdate')),expected);assert.ok(fs.existsSync(path.join(root,'previous.kruupdate')));assert.equal(fs.readFileSync(path.join(root,'synthetic-data.txt'),'utf8'),'preserve-demo-data');
@@ -120,7 +132,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
  await p.locator('#historyReset').click();
  for(const width of [390,768,1280]){await p.setViewportSize({width,height:900});assert.ok(await p.locator('#historyRoom').isVisible());assert.ok(await p.locator('#historySearch').isVisible());assert.ok(await p.locator('#historyDate').isVisible());assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2))}
  assert.equal(await p.evaluate(()=>JSON.stringify(room().history)),reviewBefore);
- console.log('PASS inline history details, exact student number, no-match, date filters and responsive widths without changing history');
+ assert.deepEqual(errors,[]);console.log('PASS inline history details, exact student number, no-match, date filters and responsive widths without changing history');
  
  launch();assert.equal(ver(),'window.KruApidetStoryGeneralUpdateVersion=10707;');console.log('PASS repeated online check');
  // Test current public executable too, independent user directory.
