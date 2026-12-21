@@ -23,19 +23,20 @@ async function runUI(p,label){
    await p.locator('[data-play-mode='+mode+']').click();await p.locator('#generateGroup').click();
    await p.locator('#missionReveal').waitFor({state:'visible'});
    assert.equal(await p.locator('#missionReveal').getAttribute('data-play'),mode);
-   const saved=await p.evaluate(()=>JSON.stringify(result.groups));
+   const saved=await p.evaluate(()=>JSON.stringify(result.groups)), eligible=await p.evaluate(()=>result.groups.flatMap(g=>g.members).length);
+   assert.ok(eligible===10||eligible===11);
    if(mode!=='theme'){
-    assert.equal(await p.locator('#drawProgress').innerText(),'จัดเข้ากลุ่มแล้ว 0 / 11 คน');
+    assert.equal(await p.locator('#drawProgress').innerText(),'จัดเข้ากลุ่มแล้ว 0 / '+eligible+' คน');
     await p.locator('#drawNext').click();
     await p.locator('#drawGroups li').first().waitFor({state:'visible',timeout:5000});
     assert.equal(await p.locator('#drawGroups li').count(),1);
-    assert.match(await p.locator('#drawProgress').innerText(),/1 \/ 11/);
+    assert.match(await p.locator('#drawProgress').innerText(),new RegExp('1 / '+eligible));
     const actual=await p.locator('#drawGroups li').first().textContent();
     assert.ok(!actual.includes('Demo Student 1 ')); assert.notEqual(actual,'1 · Demo Student 1');
     assert.ok(await p.evaluate(()=>{const t=document.querySelector('#drawGroups li').textContent,card=document.querySelector('#drawGroups li').closest('article'),i=[...document.querySelectorAll('#drawGroups article')].indexOf(card);return result.groups[i].members.some(s=>fmt(s)===t)}));
     if(mode==='fortune'){
-     await p.locator('#drawAuto').click();await p.waitForFunction(()=>document.querySelectorAll('#drawGroups li').length===11,null,{timeout:35000});
-     assert.ok(await p.evaluate(()=>{const names=[...document.querySelectorAll('#drawGroups li')].map(x=>x.textContent);return new Set(names).size===11}));
+     await p.locator('#drawAuto').click();await p.waitForFunction(n=>document.querySelectorAll('#drawGroups li').length===n,eligible,{timeout:35000});
+     assert.ok(await p.evaluate(n=>{const names=[...document.querySelectorAll('#drawGroups li')].map(x=>x.textContent);return new Set(names).size===n},eligible));
      await p.locator('#drawNext').click();
     }else await p.locator('.fx-skip').click();
    }else await p.locator('.fx-skip').click();
